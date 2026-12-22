@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aviso</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#191210);--ink:light-dark(#1b1110,#fbefeb);--soft:light-dark(#6a5652,#c3aca6);--line:light-dark(#dccfcb,#4a3833);--red:light-dark(#cf2217,#8c140c);--calm:light-dark(#0f4c81,#0c3358);--sun:#ffd91a;--sunink:#1b1110;--big:'Barlow Condensed','Arial Narrow',Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--big);font-weight:800;line-height:1;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 18px;border:0;border-radius:8px;font-weight:700;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2f8cff;outline-offset:2px}
+input,textarea{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);font-size:18px}
+.sun{background:var(--sun);color:var(--sunink)}
+.line{background:none;border:2px solid currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{background:transparent}
+#popOk:focus{outline:none}
+.foto{width:60px;height:60px;flex:none;border-radius:50%;object-fit:cover;background:#1b1110;color:#fff;display:grid;place-items:center;font:700 28px/1 var(--big)}
+@keyframes salta{from{transform:scale(.3);opacity:0}}
+#pop{border:0;padding:0;width:min(94vw,760px);max-width:none;max-height:92dvh;border-radius:16px;background:var(--sun);color:var(--sunink)}
+#pop::backdrop{background:#1b1110d9}
+#pop[open]{animation:bate .28s cubic-bezier(.2,1.5,.4,1)}
+@keyframes bate{from{transform:scale(.8);opacity:0}}
+#pop.volta{background:#0f4c81;color:#fff}
+#pop>div{padding:clamp(24px,5vw,44px);display:grid;gap:14px;text-align:center}
+#popTopo,#popFim{font:800 clamp(30px,6vw,46px)/1 var(--big)}
+#popItens{font:800 clamp(56px,13vw,116px)/.92 var(--big);overflow-wrap:anywhere;color:#b3170d}
+#popItens.muitos{font-size:clamp(38px,8vw,64px);line-height:1.02}
+#pop.volta #popItens{color:var(--sun)}
+#popDet{font-size:18px;font-weight:600}
+#popQuem{display:grid;justify-items:center;gap:8px;font-size:20px;font-weight:700}
+#popQuem .foto{width:clamp(72px,16dvh,132px);height:clamp(72px,16dvh,132px);border:4px solid #1b1110;font-size:52px;animation:salta .3s cubic-bezier(.2,1.6,.4,1)}
+#popItens .linha{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;text-align:start;padding:10px 0}
+#popItens .linha .foto{width:72px;height:72px;font-size:34px}
+#popItens .linha small{margin:4px 0 0}
+#popOk{background:#1b1110;color:#fff;font:800 30px/1 var(--big);min-height:72px;margin-top:8px;position:sticky;bottom:16px}
+#pop.volta #popOk{background:#fff;color:#1b1110}
+#popItens small{display:block;font:700 clamp(20px,4vw,28px)/1.2 Barlow,sans-serif;color:#1b1110;margin:8px 0 12px}
+</style>
+</head>
+<body>
+<dialog id="pop" aria-labelledby="popQuem popTopo popItens popFim"><div>
+  <div id="popQuem"></div><p id="popTopo"></p><p id="popItens"></p><p id="popFim"></p><p id="popDet"></p>
+  <button id="popOk">Entendi</button></div></dialog>
+<script>
+const $=i=>document.getElementById(i);
+const el=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
+const limpa=s=>String(s??'').replace(/\s+/g,' ').trim();
+const chave=s=>limpa(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const ADMIN='Admin';
+const hora=t=>{const d=new Date(t),h=new Date(),hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===h.toDateString())return hm;
+  h.setDate(h.getDate()-1);
+  return (d.toDateString()===h.toDateString()?'ontem':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}))+' '+hm};
+
+let fotos=new Map(),trocas=new Map(),fotosV=0,caraSig='';
+const oferece=i=>limpa(trocas.get(chave(i)));
+const idFoto=n=>chave(n).replace(/[^a-z0-9]+/g,'-')||'x';
+const rosto=(n,f=fotos.get(idFoto(n)))=>f?el('img',{className:'foto',src:f,alt:''}):el('span',{className:'foto',textContent:n[0].toUpperCase(),ariaHidden:'true'});
+const visto=(a,n)=>Math.max(a.quem===n&&!a.rev?a.em:0,a.vistos?.[n]||0);
+// d vem do Android: tipo, n (quem está no tablet), l (avisos), trocas e fotos
+function mostra(d){
+  const tipo=d.tipo,n=d.n,l=d.l;trocas=new Map(Object.entries(d.trocas||{}));fotos=new Map(Object.entries(d.fotos||{}));fotosV++;
+  const itens=[...new Map(l.map(a=>[chave(a.item),a.item])).values()];
+  $('pop').className=tipo;
+  $('popTopo').textContent=tipo==='falta'?(l.every(a=>visto(a,n))?'Ainda estamos sem':'Estamos sem'):itens.length>1?'Voltaram':'Voltou';
+  // quem avisou: uma foto grande se foi uma pessoa só; senão, a foto de cada um ao lado do item
+  const dono1=new Map();if(tipo==='falta')for(const a of [...l].sort((x,y)=>x.em-y.em)){const k=chave(a.item);if(!dono1.has(k))dono1.set(k,a.quem||ADMIN)}
+  const gente=[...new Set(dono1.values())],varios=gente.length>1;
+  const cara=JSON.stringify([gente,fotosV]);
+  if(cara!==caraSig){caraSig=cara;$('popQuem').replaceChildren(...(gente.length===1?[rosto(gente[0]),el('span',{textContent:'Aviso de '+gente[0]})]:[]))}
+  $('popQuem').hidden=gente.length!==1;
+  $('popItens').replaceChildren(...itens.map(i=>{const o=tipo==='falta'&&oferece(i),q=dono1.get(chave(i)),mais=o?[el('small',{textContent:'Ofereça: '+o})]:[];
+    return varios?el('div',{className:'linha'},rosto(q),el('span',{},i,el('small',{textContent:'Aviso de '+q}),...mais)):el('span',{style:'display:block'},i,...mais)}));
+  $('popItens').classList.toggle('muitos',itens.length>1);
+  $('popFim').textContent=tipo==='falta'?'Atenção!!!':'Pode vender de novo';
+  $('popDet').textContent=itens.length>1?'':'Desde '+hora(tipo==='falta'?l[0].em:l[0].voltouEm);
+  $('popDet').hidden=itens.length>1;
+  if(!$('pop').open){$('pop').showModal();$('popOk').focus()}
+}
+$('pop').addEventListener('cancel',e=>e.preventDefault());
+$('popOk').onclick=()=>window.Tablet?.entendi();
+window.Tablet?.pronto();
+</script>
+</body>
+</html>

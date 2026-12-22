@@ -1,0 +1,18 @@
+# Em falta
+
+Aplicativo de restaurante: o garçom avisa o que acabou e todos os tablets recebem um pop-up na hora. O dono não é programador e usa o celular: fale em português simples, um passo de cada vez, sem termos técnicos.
+
+## Como é feito
+- `referencia/original.html`: o app que já está em uso. É o modelo das telas. **Não edite.**
+- `web/index.html` e `web/pop.html`: **gerados** por `python3 ferramentas/gera-web.py` a partir do original. Para mudar uma tela, mude o gerador (lista `TROCAS`) e rode de novo.
+- `web/firebase.js`: liga a página ao Firebase (Auth + Firestore) e às telas da primeira vez.
+- `android/`: aplicativo dos tablets, em Java. Mostra `web/` numa WebView; `Servico` fica ligado e abre `PopActivity` por cima dos outros apps; `Regras.java` decide quem recebe.
+- O gerente usa a mesma pasta `web/` publicada no GitHub Pages, no iPhone.
+- `.github/workflows/montar.yml`: a cada push na `main` monta o APK, publica em Releases e publica o site.
+
+## Regras do projeto
+- As telas têm de continuar iguais ao original. Depois de mexer em `web/`, rode `python3 testes/telas.py`: tudo tem de dar OK.
+- Mudou a regra de quem recebe pop-up? Ela existe em dois lugares: `popup()` na página e `Regras.java`. Mude os dois e rode `testes/RegrasTeste.java`.
+- Dois acessos no Firebase: `tablet@example.com` (lança e marca visto) e `admin@example.com` (tudo). Os e-mails estão em `web/firebase.js` e em `firestore.rules`. Quem protege os dados são as regras do Firestore; a senha de 4 números é só a trava do dia a dia.
+- O repositório é público: nunca coloque aqui nomes, fotos, senhas, `dados-iniciais.json` nem a chave do app. O conteúdo de `web/firebase-config.json` pode ficar público, é assim que o Firebase funciona.
+- O vermelho, o amarelo e a letra Barlow são a identidade do app. Não troque.

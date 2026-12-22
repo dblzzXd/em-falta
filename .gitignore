@@ -1,0 +1,10 @@
+*.p12
+*.jks
+dados-iniciais*.json
+chave-do-app*
+android/.gradle/
+android/build/
+android/app/build/
+.idea/
+local.properties
+__pycache__/

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Em falta</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Em falta"><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#191210);--ink:light-dark(#1b1110,#fbefeb);--soft:light-dark(#6a5652,#c3aca6);--line:light-dark(#dccfcb,#4a3833);--red:light-dark(#cf2217,#8c140c);--calm:light-dark(#0f4c81,#0c3358);--sun:#ffd91a;--sunink:#1b1110;--big:'Barlow Condensed','Arial Narrow',Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--big);font-weight:800;line-height:1;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 18px;border:0;border-radius:8px;font-weight:700;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2f8cff;outline-offset:2px}
+input,textarea{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);font-size:18px}
+.sun{background:var(--sun);color:var(--sunink)}
+.line{background:none;border:2px solid currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#entrada{min-height:100dvh;background:var(--red);color:#fff;padding:clamp(24px,6vw,64px) clamp(16px,5vw,64px);display:flex;flex-direction:column;gap:28px;justify-content:center}
+#entrada>*{width:100%;max-width:900px;margin-inline:auto}
+#entrada h1{font-size:clamp(52px,11vw,104px)}
+#entrada p{font-size:19px}
+#nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+#nomes button{background:#fff;color:#1b1110;font:700 28px/1.1 var(--big);min-height:88px;display:flex;align-items:center;gap:14px;text-align:start}
+.foto{width:60px;height:60px;flex:none;border-radius:50%;object-fit:cover;background:#1b1110;color:#fff;display:grid;place-items:center;font:700 28px/1 var(--big)}
+#codFoto .foto{width:clamp(64px,15dvh,120px);height:clamp(64px,15dvh,120px);border:4px solid #fff;font-size:44px;animation:salta .3s cubic-bezier(.2,1.6,.4,1)}
+@keyframes salta{from{transform:scale(.3);opacity:0}}
+#adminEntrar{font-size:20px;min-height:60px;width:100%}
+#escolha{display:grid;gap:28px}
+#codigo{display:grid;justify-items:center;gap:clamp(12px,2.4dvh,22px);text-align:center}
+#codigo h2{font-size:clamp(44px,8vw,68px)}
+#codigo p{min-height:1.45em}
+#fotoVer .foto{width:140px;height:140px;font-size:60px}
+#pontos{display:flex;gap:18px}
+#pontos i{width:22px;height:22px;border:3px solid #fff;border-radius:50%}
+#pontos i.on{background:var(--sun);border-color:var(--sun)}
+#pontos.erro{animation:treme .3s}
+@keyframes treme{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+#teclas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,380px)}
+#teclas button{background:#fff;color:#1b1110;font:700 34px/1 var(--big);min-height:clamp(54px,10.5dvh,80px)}
+#teclas button.aux{background:none;color:#fff;border:2px solid #ffffff80;font:600 18px/1 Barlow,system-ui,sans-serif}
+#formAdm{display:grid;gap:12px;width:min(100%,420px);text-align:start}
+#formAdm label{display:grid;gap:6px;font-weight:600}
+#formAdm input{color:var(--ink)}
+#formAdm button{min-height:60px;font-size:20px}
+</style>
+<section id="entrada">
+  <div id="escolha">
+    <div><h1>Em falta</h1><p id="entradaMsg" role="status">Conectando aos avisos…</p></div>
+    <div id="nomes"></div>
+    <button id="adminEntrar" class="sun" hidden>Entrar como admin</button>
+    <p id="entradaNota" hidden></p>
+  </div>
+  <div id="codigo" hidden>
+    <div id="codFoto"></div>
+    <h2 id="codTit"></h2>
+    <p id="codMsg" role="status"></p>
+    <div id="pontos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div id="teclas"></div>
+    <form id="formAdm" autocomplete="off">
+      <label>Senha<input id="senhaAdm" name="password" type="password" autocomplete="current-password" maxlength="60"></label>
+      <label id="repeteAdm">Repita a senha<input id="senhaAdm2" name="password" type="password" autocomplete="new-password" maxlength="60"></label>
+      <button class="sun" id="entrarAdm">Entrar</button>
+      <button type="button" class="line" id="voltarAdm">Voltar</button>
+    </form>
+  </div>
+</section>
+
+<style>
+#app{min-height:100dvh;display:flex;flex-direction:column}
+claude-header{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);--claude-color:var(--ink);--claude-background:transparent}
+claude-header strong{font:800 26px/1 var(--big)}
+#quemSou{margin-inline-start:auto;font-weight:600;text-align:end;line-height:1.2}
+#vivo{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+#sair{min-height:44px;padding:6px 14px}
+#palco{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){#palco{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+@media(max-width:759px){.admin #quadro{order:-1}}
+#lancar{padding:24px clamp(16px,3vw,32px) 32px}
+#lancar h2{font-size:clamp(32px,5vw,42px);margin-bottom:14px}
+#lancar form{display:grid;gap:12px}
+#item{font-size:22px;font-weight:600;min-height:60px}
+#avisar{font:800 26px/1.1 var(--big);min-height:68px}
+#atalhos{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+#atalhos button{background:light-dark(#f4e7e3,#33241f);font-weight:600;font-size:18px}
+#atalhos button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#dica{margin-top:16px;color:var(--soft)}
+#quadro{background:var(--red);color:#fff;padding:24px clamp(16px,3vw,36px) 36px;transition:background .3s}
+#quadro.calmo{background:var(--calm)}
+#quadro h2{font-size:clamp(32px,5vw,42px)}
+#topoQuadro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+#lembrarInfo{margin-top:6px;font-size:16px}
+#tudoBem{margin-top:10px;font-size:20px}
+#lista{list-style:none;margin:14px 0 0;padding:0}
+#lista li{padding:16px 0;border-top:2px solid #ffffff59}
+.cab{display:flex;align-items:baseline;gap:16px;justify-content:space-between}
+.cab b{font:800 clamp(38px,6.5vw,60px)/.98 var(--big);overflow-wrap:anywhere}
+.cab time{flex:none;font-size:18px;font-weight:600}
+.det{margin-top:8px;font-size:17px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ofereca{margin-top:8px;font-size:20px;font-weight:700}
+</style>
+<div id="app" hidden>
+  <claude-header><strong>Em falta</strong><span id="quemSou"><span id="nomeEu"></span><span id="vivo" role="status"></span></span><button id="sair" class="line">Sair</button></claude-header>
+  <div id="palco">
+    <section id="lancar">
+      <h2>O que acabou?</h2>
+      <form id="form" autocomplete="off">
+        <input id="item" name="item" maxlength="400" placeholder="Digite um ou mais itens" aria-label="Itens que acabaram, separados por vírgula" enterkeyhint="send">
+        <button id="avisar" class="sun" disabled>Escolha um item</button>
+      </form>
+      <div id="atalhos"></div>
+      <p id="dica" hidden></p>
+    </section>
+    <section id="quadro" aria-live="polite"><div id="topoQuadro"><h2 id="quadroTit"></h2><button id="lembrar" class="sun" hidden>Lembrar todos</button></div><p id="lembrarInfo" hidden></p><p id="tudoBem">Pode vender tudo do cardápio.</p><ul id="lista"></ul></section>
+  </div>
+
+  <style>
+  #gestao{padding:32px clamp(16px,3vw,32px) 48px;display:grid;gap:36px;border-top:1px solid var(--line)}
+  @media(min-width:760px){#gestao{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  #gestao h2{font-size:30px;margin-bottom:6px}
+  #gestao p{color:var(--soft);font-size:16px;margin-bottom:12px}
+  #gestao ul{list-style:none;margin:0;padding:0}
+  #gestao li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+  #gestao li button{min-height:44px;padding:6px 12px;flex:none}
+  #gestao small{display:block;font-size:14px;color:var(--soft)}
+  #formNome{display:flex;gap:8px;margin-bottom:12px}
+  #formNome button{flex:none}
+  #gestao li>span:not(.foto){flex:1}
+  #gestao .daFoto{padding:0;border-radius:50%;min-height:0;background:none}
+  #gestao .foto{width:48px;height:48px;font-size:22px}
+  #mudaAdm,#fotoAdm{margin-top:14px;width:100%}
+  #cardapio{min-height:200px;resize:vertical;margin-bottom:10px}
+  </style>
+  <section id="gestao" hidden>
+    <div><h2>Equipe e senhas</h2><p>Toque no círculo para pôr a foto. Quem é novo entra com a senha 1234 até você trocar.</p>
+      <form id="formNome" autocomplete="off"><input id="novoNome" maxlength="24" placeholder="Nome do garçom" aria-label="Nome do garçom"><button class="sun">Incluir</button></form>
+      <ul id="equipe"></ul><button id="mudaAdm" class="line">Mudar senha do admin</button><button id="fotoAdm" class="line">Mudar foto do admin</button></div>
+    <div><h2>Itens do cardápio</h2><p>Um por linha. Cada um vira botão para avisar com dois toques.</p>
+      <textarea id="cardapio" aria-label="Itens do cardápio, um por linha" placeholder="Digite ou cole aqui"></textarea>
+      <button id="salvarCardapio" class="sun">Salvar itens</button></div>
+    <div><h2>Já voltaram</h2><p id="histVazio">Nada voltou ainda. O que você marcar como “Voltou” fica registrado aqui.</p>
+      <ul id="historico"></ul></div>
+  </section>
+</div>
+
+<style>
+#pop{border:0;padding:0;width:min(94vw,760px);max-width:none;max-height:92dvh;border-radius:16px;background:var(--sun);color:var(--sunink)}
+#pop::backdrop{background:#1b1110d9}
+#pop[open]{animation:bate .28s cubic-bezier(.2,1.5,.4,1)}
+@keyframes bate{from{transform:scale(.8);opacity:0}}
+#pop.volta{background:#0f4c81;color:#fff}
+#pop>div{padding:clamp(24px,5vw,44px);display:grid;gap:14px;text-align:center}
+#popTopo,#popFim{font:800 clamp(30px,6vw,46px)/1 var(--big)}
+#popItens{font:800 clamp(56px,13vw,116px)/.92 var(--big);overflow-wrap:anywhere;color:#b3170d}
+#popItens.muitos{font-size:clamp(38px,8vw,64px);line-height:1.02}
+#pop.volta #popItens{color:var(--sun)}
+#popDet{font-size:18px;font-weight:600}
+#popQuem{display:grid;justify-items:center;gap:8px;font-size:20px;font-weight:700}
+#popQuem .foto{width:clamp(72px,16dvh,132px);height:clamp(72px,16dvh,132px);border:4px solid #1b1110;font-size:52px;animation:salta .3s cubic-bezier(.2,1.6,.4,1)}
+#popItens .linha{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;text-align:start;padding:10px 0}
+#popItens .linha .foto{width:72px;height:72px;font-size:34px}
+#popItens .linha small{margin:4px 0 0}
+#popOk{background:#1b1110;color:#fff;font:800 30px/1 var(--big);min-height:72px;margin-top:8px;position:sticky;bottom:16px}
+#pop.volta #popOk{background:#fff;color:#1b1110}
+#checa{border:0;padding:0;width:min(94vw,640px);max-width:none;max-height:92dvh;border-radius:16px;background:var(--bg);color:var(--ink)}
+#checa::backdrop{background:#1b1110d9}
+#checa>div{padding:clamp(20px,4vw,36px)}
+#checa h2{font-size:clamp(38px,7vw,54px)}
+#checa ul{list-style:none;margin:14px 0 18px;padding:0}
+#checa li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+#checa li b{display:block;font:800 30px/1.05 var(--big);overflow-wrap:anywhere}
+#checa li button{flex:none;min-height:56px;font-size:19px}
+#aindaNao{width:100%;min-height:60px;font-size:19px}
+#popItens small{display:block;font:700 clamp(20px,4vw,28px)/1.2 Barlow,sans-serif;color:#1b1110;margin:8px 0 12px}
+#troca,#senha,#fotoDlg{border:0;padding:0;width:min(94vw,560px);max-width:none;max-height:92dvh;border-radius:16px;background:var(--bg);color:var(--ink)}
+#troca::backdrop,#senha::backdrop,#fotoDlg::backdrop{background:#1b1110d9}
+#troca form,#senha form,#fotoDlg form{padding:clamp(20px,4vw,36px);display:grid;gap:14px}
+#troca h2,#senha h2,#fotoDlg h2{font-size:clamp(30px,5vw,42px);overflow-wrap:anywhere}
+#aviso{position:fixed;inset:auto 16px 16px;margin-inline:auto;max-width:560px;background:#1b1110;color:#fff;border:1px solid #ffffff40;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:14px;justify-content:space-between;font-weight:600;z-index:5}
+#aviso button{background:none;color:var(--sun);padding:6px 10px;flex:none}
+</style>
+<dialog id="pop" aria-labelledby="popQuem popTopo popItens popFim"><div>
+  <div id="popQuem"></div><p id="popTopo"></p><p id="popItens"></p><p id="popFim"></p><p id="popDet"></p>
+  <button id="popOk">Entendi</button></div></dialog>
+<dialog id="checa" aria-labelledby="checaTit"><div><h2 id="checaTit">Já voltou?</h2><ul id="checaLista"></ul><button id="aindaNao" class="line"></button></div></dialog>
+<dialog id="troca" aria-labelledby="trocaTit"><form id="formTroca" autocomplete="off"><h2 id="trocaTit"></h2><p>Os garçons veem a sugestão junto com o aviso. Ela fica guardada para a próxima vez que o item acabar.</p><input id="trocaTxt" maxlength="60" placeholder="Digite a sugestão" aria-labelledby="trocaTit"><div class="acoes"><button class="sun">Salvar</button><button type="button" id="trocaNao" class="line">Cancelar</button></div></form></dialog>
+<dialog id="fotoDlg" aria-labelledby="fotoTit"><form id="formFoto"><h2 id="fotoTit"></h2><div id="fotoVer"></div><p id="fotoMsg" role="status"></p><input id="fotoArq" name="file" type="file" accept="image/*" aria-labelledby="fotoTit"><div class="acoes"><button class="sun" id="fotoSalva" disabled>Salvar foto</button><button type="button" id="fotoTira" class="line">Tirar foto</button><button type="button" id="fotoNao" class="line">Cancelar</button></div></form></dialog>
+<dialog id="senha" aria-labelledby="senhaTit"><form id="formSenha" autocomplete="off"><h2 id="senhaTit"></h2><p id="senhaMsg" role="status"></p><input id="senhaPin" name="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 números" aria-labelledby="senhaTit"><input id="senhaNova" name="password" type="password" maxlength="60" autocomplete="new-password" placeholder="Nova senha" aria-labelledby="senhaTit"><div class="acoes"><button class="sun">Salvar senha</button><button type="button" id="senhaPadrao" class="line">Voltar para 1234</button><button type="button" id="senhaNao" class="line">Cancelar</button></div></form></dialog>
+<div id="aviso" role="status" hidden><span id="avisoTxt"></span><button id="avisoBt" hidden>Desfazer</button></div>
+
+<script>{let ok;const p=new Promise(r=>ok=r);window.claude={use:n=>p.then(b=>b[n]??null)};window.__banco=ok}</script>
+<script type="module" src="firebase.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const el=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
+const limpa=s=>String(s??'').replace(/\s+/g,' ').trim();
+const chave=s=>limpa(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const SEP=/(?<!\d),|,(?!\d)|[;\n]/; // vírgula separa itens, menos em número (1,5 L)
+const separa=s=>[...new Map(String(s??'').split(SEP).map(x=>limpa(x).slice(0,40)).filter(Boolean).map(x=>[chave(x),x])).values()];
+const lista=l=>new Intl.ListFormat('pt-BR').format(l);
+const LSE='emfalta.equipe', ADMIN='Admin', PADRAO='1234', TRANCA=30*6e4; // fora da tela por 30 min: pede a senha de novo
+
+let db=null,dono=false,eu=null,avisos=[],equipe=[],cardapio=[];
+let lembrete=0,adiado=0,trocas=new Map(),trocasOk=false;
+const oferece=i=>limpa(trocas.get(chave(i)));
+const ESPERA=4*36e5; // depois de 4 h em falta, o app pergunta ao admin se já voltou
+let equipeOk=false,confirmado=false,sujo=false;
+let fotos=new Map(),fotosV=0;
+const idFoto=n=>chave(n).replace(/[^a-z0-9]+/g,'-')||'x';
+const rosto=(n,f=fotos.get(idFoto(n)))=>f?el('img',{className:'foto',src:f,alt:''}):el('span',{className:'foto',textContent:n[0].toUpperCase(),ariaHidden:'true'});
+let senhas=new Map(),senhasOk=false,resumo=false,repete=0;
+try{equipe=JSON.parse(localStorage.getItem(LSE))||[]}catch{}
+const vistosAqui=new Set(),tocados=new Set();
+
+/* ---------- datas ---------- */
+const hora=t=>{const d=new Date(t),h=new Date(),hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===h.toDateString())return hm;
+  h.setDate(h.getDate()-1);
+  return (d.toDateString()===h.toDateString()?'ontem':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}))+' '+hm};
+
+const faz=t=>{const h=Math.floor((Date.now()-t)/36e5),d=Math.floor(h/24);return d>=1?'há '+d+(d===1?' dia':' dias'):'há '+h+(h===1?' hora':' horas')};
+
+/* ---------- mensagens curtas ---------- */
+let tempo;
+function diga(txt,desfazer){($('checa').open?$('checa'):['troca','senha','fotoDlg'].map($).find(d=>d.open)||document.body).append($('aviso'));$('avisoTxt').textContent=txt;$('avisoBt').hidden=!desfazer;$('avisoBt').onclick=()=>{$('aviso').hidden=true;desfazer?.()};$('aviso').hidden=false;clearTimeout(tempo);tempo=setTimeout(()=>$('aviso').hidden=true,desfazer?9000:5000)}
+const erro=e=>e?.code==='invalid_argument'?'Este aparelho não tem permissão para enviar. Fale com o admin.':e?.code==='quota_exceeded'?'O espaço de avisos encheu. O admin precisa apagar avisos antigos.':'Não deu para salvar. Confira a internet e tente de novo.';
+async function grava(f){try{await f();return true}catch(e){if(e?.code==='unavailable'){await new Promise(r=>setTimeout(r,500+Math.random()*700));try{await f();return true}catch(e2){e=e2}}diga(erro(e));return false}}
+
+/* ---------- som: o navegador só libera depois de um toque ---------- */
+let som;
+addEventListener('pointerdown',()=>{try{som??=new AudioContext();som.resume()}catch{}},true);
+let ultimoSom=0;
+function toca(){if(Date.now()-ultimoSom<1500)return;ultimoSom=Date.now();if(window.Tablet){if(!document.hidden)Tablet.tocar();return}try{if(som?.state!=='running')return;[0,.22,.44].forEach((t,i)=>{const o=som.createOscillator(),g=som.createGain(),q=som.currentTime+t;o.frequency.value=[880,880,1175][i];o.type='triangle';g.gain.setValueAtTime(.0001,q);g.gain.exponentialRampToValueAtTime(.5,q+.02);g.gain.exponentialRampToValueAtTime(.0001,q+.2);o.connect(g).connect(som.destination);o.start(q);o.stop(q+.21)})}catch{}}
+
+/* ---------- dados derivados ---------- */
+const emFalta=()=>avisos.filter(a=>a.status==='falta');
+function grupos(l){const m=new Map();for(const a of [...l].sort((x,y)=>x.em-y.em)){const k=chave(a.item);m.has(k)?m.get(k).push(a):m.set(k,[a])}return [...m.values()].reverse()}
+
+const visto=(a,n)=>Math.max(a.quem===n&&!a.rev?a.em:0,a.vistos?.[n]||0);
+const lembrou=a=>lembrete>a.em;
+const precisa=(a,n)=>{const v=visto(a,n);return !v||(n!==ADMIN&&lembrou(a)&&v<lembrete)};
+
+/* ---------- senhas ----------
+   Trava de uso do dia a dia: só o dono da página grava config/senhas, e ali fica o resumo cifrado, não a senha.
+   Não é cofre: quem mexe em código e tem acesso à página consegue ler os dados dela. */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function cifra(nome,s){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(s),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('emfalta|'+chave(nome)),iterations:60000},k,256))}
+async function confere(nome,s){const h=senhas.get(chave(nome));return h?h===await cifra(nome,s):nome!==ADMIN&&s===PADRAO}
+async function gravaSenha(nome,s){const m=new Map(senhas);s===null?m.delete(chave(nome)):m.set(chave(nome),await cifra(nome,s));
+  if(!await grava(()=>db.doc('config/senhas').set({l:[...m].map(([n,h])=>({n,h}))})))return false;senhas=m;return true}
+
+/* ---------- entrada ---------- */
+let alvo=null,digitos='',erros=0,bloqueio=0,ocupado=false,relogio;
+const criando=()=>alvo?.admin&&senhasOk&&!senhas.has(chave(ADMIN));
+let nomesSig='';
+function entrada(){
+  $('adminEntrar').hidden=!dono;
+  const sig=equipe.join('|')+fotosV;
+  if(sig!==nomesSig){nomesSig=sig;$('nomes').replaceChildren(...equipe.map(n=>el('button',{onclick:()=>pede({nome:n,admin:false})},rosto(n),el('span',{textContent:n}))))}
+  if(equipeOk||equipe.length){
+    $('entradaMsg').textContent=equipe.length?'Toque no seu nome e digite a senha.':(dono?'Entre como admin para cadastrar a equipe.':'O admin ainda não cadastrou a equipe.');
+    $('entradaNota').hidden=dono||!equipeOk;$('entradaNota').textContent='O acesso admin só abre na conta dona desta página.';
+  }
+  if(alvo&&equipeOk&&!alvo.admin&&!equipe.includes(alvo.nome))escolhe();
+}
+function escolhe(){alvo=null;digitos='';$('codigo').hidden=true;$('escolha').hidden=false}
+function pede(q){alvo=q;digitos='';$('escolha').hidden=true;$('codigo').hidden=false;
+  $('codTit').textContent=q.nome;$('codFoto').replaceChildren(...(q.admin?[]:[rosto(q.nome)]));$('pontos').hidden=$('teclas').hidden=q.admin;$('formAdm').hidden=!q.admin;$('formAdm').reset();
+  telaAdm();pontos();if(q.admin)$('senhaAdm').focus();avisaCod()}
+function telaAdm(){if(!alvo?.admin)return;$('repeteAdm').hidden=!criando();$('entrarAdm').textContent=criando()?'Criar senha e entrar':'Entrar'}
+function avisaCod(t){clearInterval(relogio);const falta=()=>Math.ceil((bloqueio-Date.now())/1000);
+  if(falta()>0){const f=()=>{if(falta()<=0){clearInterval(relogio);avisaCod();return}$('codMsg').textContent='Muitas tentativas. Espere '+falta()+' s.'};relogio=setInterval(f,1000);f();return}
+  $('codMsg').textContent=t||(criando()?'Primeira vez aqui: crie a senha do admin.':alvo?.admin?'Digite a senha do admin.':'Digite sua senha de 4 números.')}
+function pontos(){[...$('pontos').children].forEach((p,i)=>p.classList.toggle('on',i<digitos.length))}
+function errou(){digitos='';pontos();if(++erros>=5){erros=0;bloqueio=Date.now()+30000}
+  $('pontos').classList.remove('erro');void $('pontos').offsetWidth;$('pontos').classList.add('erro');avisaCod('Senha errada. Tente de novo.')}
+async function tenta(s){
+  if(ocupado||Date.now()<bloqueio)return;
+  if(!senhasOk||!equipeOk){avisaCod('Conectando… só um instante.');return}
+  const q=alvo;ocupado=true;let ok=false;
+  try{ok=await confere(q.nome,s)}catch{avisaCod('Este navegador não consegue conferir a senha. Atualize o tablet.');digitos='';pontos();return}finally{ocupado=false}
+  if(alvo!==q)return;
+  ok?(erros=0,entra(q)):errou();
+}
+function tecla(d){if(ocupado||!alvo||alvo.admin||Date.now()<bloqueio)return;
+  if(d==='<')digitos=digitos.slice(0,-1);else if(digitos.length<4)digitos+=d;
+  pontos();if(digitos.length===4)tenta(digitos)}
+$('teclas').append(...['1','2','3','4','5','6','7','8','9','Voltar','0','Apagar'].map(t=>el('button',{type:'button',textContent:t,className:t.length>1?'aux':'',onclick:()=>t==='Voltar'?escolhe():tecla(t==='Apagar'?'<':t)})));
+addEventListener('keydown',e=>{if($('codigo').hidden||$('entrada').hidden||!alvo||alvo.admin)return;if(/^\d$/.test(e.key))tecla(e.key);else if(e.key==='Backspace')tecla('<');else if(e.key==='Escape')escolhe()});
+$('formAdm').onsubmit=async e=>{e.preventDefault();const s=$('senhaAdm').value;if(!s||ocupado)return;
+  if(!senhasOk)return avisaCod('Conectando… só um instante.');
+  if(!criando())return tenta(s).then(()=>{$('senhaAdm').value=''});
+  if(s.length<4)return avisaCod('Use pelo menos 4 letras ou números.');
+  if(s!==$('senhaAdm2').value)return avisaCod('As duas senhas estão diferentes.');
+  ocupado=true;const ok=await gravaSenha(ADMIN,s).catch(()=>false);ocupado=false;
+  ok?entra({nome:ADMIN,admin:true}):avisaCod('Não deu para salvar a senha. Tente de novo.')};
+$('voltarAdm').onclick=escolhe;
+function entra(q){eu=q;window.Tablet?.entrou(q.nome);escolhe();$('formAdm').reset();vistosAqui.clear();tocados.clear();resumo=!q.admin;assinatura='';
+  $('entrada').hidden=true;$('app').hidden=false;$('app').classList.toggle('admin',q.admin);$('gestao').hidden=!q.admin;$('nomeEu').textContent=q.nome;scrollTo(0,0);tudo()}
+function sai(){eu=null;window.Tablet?.saiu();resumo=false;$('aviso').hidden=true;for(const d of ['pop','checa','troca','senha','fotoDlg'])if($(d).open)$(d).close();$('item').value='';$('app').hidden=true;$('entrada').hidden=false;escolhe();entrada()}
+// Ao abrir, a primeira tela é sempre a escolha do nome.
+$('adminEntrar').onclick=()=>pede({nome:ADMIN,admin:true});
+$('sair').onclick=()=>{window.Tablet?.esqueceu();sai()};
+let sumiu=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){sumiu=Date.now();return}
+  if(eu&&sumiu&&Date.now()-sumiu>TRANCA)sai()});
+
+/* ---------- lançar ---------- */
+let atalhosSig='';
+function atalhos(){
+  const fora=new Set(emFalta().map(a=>chave(a.item))),m=new Map(),q=chave($('item').value.split(SEP).pop()),sel=new Set(separa($('item').value).map(chave));
+  cardapio.forEach(n=>m.set(chave(n),{n,v:0}));
+  avisos.forEach(a=>{const k=chave(a.item),x=m.get(k)||{n:a.item,v:0};x.v++;m.set(k,x)});
+  const exato=m.has(q)&&!fora.has(q);
+  const l=[...m].filter(([k])=>!fora.has(k)&&(exato||k.includes(q))).sort((a,b)=>b[1].v-a[1].v||a[1].n.localeCompare(b[1].n,'pt-BR'));
+  const sig=JSON.stringify([l.slice(0,60).map(([k,x])=>[x.n,sel.has(k)]),q]);if(sig!==atalhosSig){atalhosSig=sig;
+  $('atalhos').replaceChildren(...l.slice(0,60).map(([k,x])=>{const b=el('button',{type:'button',textContent:x.n,onclick:()=>{let e=separa($('item').value);if(sel.has(k))e=e.filter(y=>chave(y)!==k);else{if(q&&!m.has(q))e.pop();e.push(x.n)}$('item').value=e.length?e.join(', ')+', ':'';botao();atalhos()}});b.setAttribute('aria-pressed',sel.has(k));return b}))}
+  const dica=!m.size?'Acabou mais de um? Separe com vírgula. Da próxima vez cada item aparece aqui como botão.':l.length>60?'Digite as primeiras letras para achar outros itens.':l.length>1?'Acabou mais de um? Toque em todos e avise de uma vez.':'';
+  $('dica').textContent=dica;$('dica').hidden=!dica;
+}
+function botao(){
+  const l=separa($('item').value),n=novos();
+  $('avisar').disabled=!n.length;
+  $('avisar').textContent=!l.length?'Escolha o que acabou':!n.length?(l.length>1?'Esses itens já estão em falta':l[0]+' já está em falta'):'Avisar: estamos sem '+(n.length>4?n.length+' itens':lista(n));
+}
+function novos(){const f=new Set(emFalta().map(a=>chave(a.item)));return separa($('item').value).filter(x=>!f.has(chave(x))).map(x=>cardapio.find(c=>chave(c)===chave(x))||x[0].toUpperCase()+x.slice(1))}
+$('item').addEventListener('input',()=>{botao();atalhos()});
+async function lanca(item){
+  const em=Date.now(),id=em.toString(36)+Math.random().toString(36).slice(2,8);
+  return grava(()=>db.doc('avisos/'+id).set({item,quem:eu.nome,em,status:'falta',vistos:{}}));
+}
+$('form').onsubmit=async e=>{e.preventDefault();const l=novos();if(!l.length)return;
+  // o campo limpa na hora; o quadro já mostra o item enquanto o envio termina
+  $('item').value='';$('item').blur();
+  const demora=setTimeout(()=>diga('Ainda enviando. Confira a internet deste aparelho.'),6000);
+  const envios=l.map(lanca);botao();atalhos();
+  const ok=await Promise.all(envios);clearTimeout(demora);
+  const falhou=l.filter((_,i)=>!ok[i]),foi=l.filter((_,i)=>ok[i]);
+  if(falhou.length)$('item').value=[...falhou,...separa($('item').value)].join(', '); // o que não foi enviado volta para o campo
+  else diga('Aviso enviado: estamos sem '+lista(foi)+'.');
+  botao();atalhos()};
+
+/* ---------- quadro ---------- */
+let assinatura='';
+function quadro(){
+  const g=grupos(emFalta()),s=JSON.stringify([g,[...trocas],equipe,eu,new Date().toDateString(),lembrete,Date.now()-lembrete<6e4]);
+  if(s===assinatura)return;assinatura=s;
+  $('quadro').classList.toggle('calmo',!g.length);
+  $('quadroTit').textContent=g.length?'Estamos sem':'Nada em falta agora';$('tudoBem').hidden=!!g.length;
+  const recente=Date.now()-lembrete<6e4,houve=g.some(as=>as.some(lembrou));
+  $('lembrar').hidden=!eu.admin||!g.length;$('lembrar').disabled=recente;$('lembrar').textContent=recente?'Lembrete enviado':'Lembrar todos';
+  $('lembrarInfo').hidden=!eu.admin||!houve;$('lembrarInfo').textContent='Último lembrete: '+hora(lembrete)+'.';
+  $('lista').replaceChildren(...g.map(as=>{
+    const a=as[0],li=el('li',{},el('div',{className:'cab'},el('b',{textContent:a.item}),el('time',{textContent:hora(a.em)}))),o=oferece(a.item);
+    if(o)li.append(el('p',{className:'ofereca',textContent:'Ofereça: '+o}));
+    if(eu.admin){
+      const autores=[...new Set(as.map(x=>x.quem))],viu=n=>as.some(x=>!precisa(x,n));
+      const devem=equipe.filter(n=>!autores.includes(n)),faltam=devem.filter(n=>!viu(n));
+      li.append(el('p',{className:'det',textContent:'Avisado por '+autores.join(' e ')+'.'}));
+      if(devem.length)li.append(el('p',{className:'det',textContent:faltam.length?'Viram '+(devem.length-faltam.length)+' de '+devem.length+'. Ainda não: '+faltam.join(', ')+'.':'Toda a equipe já viu.'}));
+      li.append(el('div',{className:'acoes'},el('button',{className:'sun',textContent:'Voltou',onclick:()=>voltou(as)}),el('button',{className:'line',textContent:o?'Mudar sugestão':'O que oferecer',onclick:()=>abreTroca(a.item)}),el('button',{className:'line',textContent:'Apagar',onclick:()=>apaga(as)})));
+    }
+    return li}));
+}
+$('lembrar').onclick=async()=>{if($('lembrar').disabled)return;$('lembrar').disabled=true;const em=Date.now();
+  if(await grava(()=>db.doc('config/lembrete').set({em}))){lembrete=Math.max(lembrete,em);diga('Lembrete enviado para a equipe.');setTimeout(()=>eu&&quadro(),61000)}else $('lembrar').disabled=false;
+  quadro()};
+async function voltou(as){const t=Date.now(),quem=eu.nome;
+  for(const a of as)if(!await grava(()=>db.doc('avisos/'+a.id).update({status:'voltou',voltouEm:t,vistosVolta:{[eu.nome]:t}})))return;
+  diga(as[0].item+' voltou. Todos serão avisados.',async()=>{for(const {id,...d} of as)await grava(()=>db.doc('avisos/'+id).set({...structuredClone(d),vistos:{[quem]:Date.now()},rev:Date.now()}))})}
+async function apaga(as){const copia=as.map(({id,...d})=>[id,structuredClone(d)]);
+  for(const [id] of copia)if(!await grava(()=>db.doc('avisos/'+id).delete()))return;
+  diga('Aviso de '+as[0].item+' apagado.',async()=>{for(const [id,d] of copia)await grava(()=>db.doc('avisos/'+id).set(d))})}
+
+/* ---------- o que oferecer no lugar (só admin grava) ---------- */
+let trocaDe='';
+function abreTroca(i){if(!trocasOk)return diga('Ainda conectando. Tente de novo em instantes.');trocaDe=i;$('trocaTit').textContent='No lugar de '+i+', oferecer';$('trocaTxt').value=oferece(i);$('troca').showModal();$('trocaTxt').focus()}
+$('trocaNao').onclick=()=>$('troca').close();
+$('troca').addEventListener('close',()=>{if($('aviso').parentNode===$('troca'))document.body.append($('aviso'))});
+$('formTroca').onsubmit=async e=>{e.preventDefault();const t=limpa($('trocaTxt').value),m=new Map(trocas);t?m.set(chave(trocaDe),t):m.delete(chave(trocaDe));
+  if(await grava(()=>db.doc('config/trocas').set({l:[...m].map(([i,t])=>({i,t}))}))){trocas=m;$('troca').close();tudo();diga(t?'Sugestão salva.':'Sugestão retirada.')}};
+
+/* ---------- pop-up ---------- */
+let popAtual=null,caraSig='';
+const marca=(tipo,a)=>tipo+a.id+(tipo==='volta'?a.voltouEm:(a.rev||'')+(lembrou(a)?'L'+lembrete:''));
+function popup(){
+  if(!eu||!confirmado)return;
+  const n=eu.nome,novo=(tipo,a)=>!vistosAqui.has(marca(tipo,a));
+  const f=emFalta().filter(a=>(resumo||precisa(a,n))&&novo('falta',a));if(!f.length)resumo=false;
+  const v=avisos.filter(a=>a.status==='voltou'&&a.voltouEm>Date.now()-12*36e5&&(a.quem===n||a.vistos?.[n])&&!((a.vistosVolta?.[n]||0)>=a.voltouEm)&&novo('volta',a));
+  const tipo=f.length?'falta':v.length?'volta':null,l=tipo==='falta'?f:v;
+  if(!tipo){popAtual=null;caraSig='';if($('pop').open)$('pop').close();return}
+  const itens=[...new Map(l.map(a=>[chave(a.item),a.item])).values()];
+  popAtual={tipo,l};
+  $('pop').className=tipo;
+  $('popTopo').textContent=tipo==='falta'?(l.every(a=>visto(a,n))?'Ainda estamos sem':'Estamos sem'):itens.length>1?'Voltaram':'Voltou';
+  // quem avisou: uma foto grande se foi uma pessoa só; senão, a foto de cada um ao lado do item
+  const dono1=new Map();if(tipo==='falta')for(const a of [...l].sort((x,y)=>x.em-y.em)){const k=chave(a.item);if(!dono1.has(k))dono1.set(k,a.quem||ADMIN)}
+  const gente=[...new Set(dono1.values())],varios=gente.length>1;
+  const cara=JSON.stringify([gente,fotosV]);
+  if(cara!==caraSig){caraSig=cara;$('popQuem').replaceChildren(...(gente.length===1?[rosto(gente[0]),el('span',{textContent:'Aviso de '+gente[0]})]:[]))}
+  $('popQuem').hidden=gente.length!==1;
+  $('popItens').replaceChildren(...itens.map(i=>{const o=tipo==='falta'&&oferece(i),q=dono1.get(chave(i)),mais=o?[el('small',{textContent:'Ofereça: '+o})]:[];
+    return varios?el('div',{className:'linha'},rosto(q),el('span',{},i,el('small',{textContent:'Aviso de '+q}),...mais)):el('span',{style:'display:block'},i,...mais)}));
+  $('popItens').classList.toggle('muitos',itens.length>1);
+  $('popFim').textContent=tipo==='falta'?'Atenção!!!':'Pode vender de novo';
+  $('popDet').textContent=itens.length>1?'':'Desde '+hora(tipo==='falta'?l[0].em:l[0].voltouEm);
+  $('popDet').hidden=itens.length>1;
+  if(!$('pop').open){$('pop').showModal();$('popOk').focus()}
+  if(l.some(a=>!tocados.has(marca(tipo,a)))){toca();repete=4}
+  l.forEach(a=>tocados.add(marca(tipo,a)));
+}
+$('pop').addEventListener('cancel',e=>e.preventDefault());
+$('popOk').onclick=async()=>{const p=popAtual,n=eu?.nome;if(!p||!n)return;
+  const grav=p.l.filter(a=>p.tipo!=='falta'||precisa(a,n));p.l.forEach(a=>vistosAqui.add(marca(p.tipo,a)));resumo=false;popup();
+  for(const a of grav)await grava(()=>db.doc('avisos/'+a.id).update({[p.tipo==='falta'?'vistos':'vistosVolta']:{[n]:Math.max(Date.now(),p.tipo==='falta'?lembrete:p.l[0].voltouEm)}}))};
+
+setInterval(()=>{if(repete>0&&$('pop').open&&popAtual?.tipo==='falta'){repete--;toca()}},15000); // insiste até tocar em Entendi
+
+/* ---------- pergunta "já voltou?" para o admin ---------- */
+let checaAtual=[],checaSig='';
+function checa(){
+  const g=eu?.admin&&confirmado&&!$('pop').open&&Date.now()>adiado?grupos(emFalta()).filter(as=>Date.now()-Math.max(...as.map(a=>Math.max(a.em,a.checado||0,a.rev||0)))>=ESPERA):[];
+  checaAtual=g;
+  if(!g.length){checaSig='';if($('checa').open)$('checa').close();return}
+  const s=JSON.stringify(g.map(as=>[as.map(a=>a.id),faz(as[0].em)]));
+  if(s!==checaSig){checaSig=s;
+    $('checaLista').replaceChildren(...g.map(as=>el('li',{},el('span',{},el('b',{textContent:as[0].item}),'Em falta '+faz(as[0].em)),el('button',{className:'sun',textContent:'Voltou',ariaLabel:as[0].item+' voltou',onclick:()=>voltou(as)}))));
+    $('checaTit').textContent=g.length>1?'Já voltaram?':'Já voltou?';
+    $('aindaNao').textContent=g.length>1?'Nenhum desses voltou':'Ainda não'}
+  if(!$('checa').open)$('checa').showModal();
+}
+$('checa').addEventListener('cancel',()=>adiado=Date.now()+6e5);
+$('checa').addEventListener('close',()=>document.body.append($('aviso')));
+$('aindaNao').onclick=async()=>{const l=checaAtual.flat(),t=Date.now();adiado=t+6e4;$('checa').close();checaSig='';
+  for(const a of l)if(!await grava(()=>db.doc('avisos/'+a.id).update({checado:t})))return;
+  adiado=0;diga('Certo. Pergunto de novo daqui a 4 horas.')};
+
+/* ---------- gestão do admin ---------- */
+function gestao(){
+  if(!eu?.admin)return;
+  $('equipe').replaceChildren(...equipe.map(n=>el('li',{},el('button',{className:'daFoto',ariaLabel:'Foto de '+n,onclick:()=>abreFoto(n)},rosto(n)),el('span',{},n,el('small',{textContent:senhas.has(chave(n))?'Senha própria':'Senha 1234'})),
+    el('button',{className:'line',textContent:'Senha',ariaLabel:'Mudar a senha de '+n,onclick:()=>abreSenha(n)}),
+    el('button',{className:'line',textContent:'Tirar',ariaLabel:'Tirar '+n,onclick:()=>{const antes=equipe;salvaEquipe(equipe.filter(x=>x!==n)).then(ok=>ok&&diga(n+' saiu da equipe.',()=>salvaEquipe(antes)))}}))));
+  if(!sujo)$('cardapio').value=cardapio.join('\n');
+  const h=avisos.filter(a=>a.status==='voltou').sort((a,b)=>b.voltouEm-a.voltouEm).slice(0,30);
+  $('histVazio').hidden=!!h.length;
+  $('historico').replaceChildren(...h.map(a=>el('li',{},el('span',{textContent:a.item},el('small',{textContent:'Acabou '+hora(a.em)+', por '+a.quem+'. Voltou '+hora(a.voltouEm)+'.'})),el('button',{className:'line',textContent:'Apagar',ariaLabel:'Apagar registro de '+a.item,onclick:()=>apaga([a])}))));
+}
+let fotoDe='',fotoNova='';
+function abreFoto(n){fotoDe=n;fotoNova='';$('formFoto').reset();$('fotoTit').textContent='Foto de '+n;$('fotoMsg').textContent=n===ADMIN?'Aparece nos avisos que você enviar.':'Aparece na entrada e nos avisos que a pessoa enviar.';$('fotoVer').replaceChildren(rosto(n));
+  $('fotoSalva').disabled=true;$('fotoTira').hidden=!fotos.has(idFoto(n));$('fotoDlg').showModal()}
+$('fotoNao').onclick=()=>$('fotoDlg').close();
+$('fotoDlg').addEventListener('close',()=>{if($('aviso').parentNode===$('fotoDlg'))document.body.append($('aviso'))});
+// corta no centro e reduz: cada foto fica com poucos KB e não pesa na entrada
+$('fotoArq').onchange=async()=>{const a=$('fotoArq').files[0];if(!a)return;
+  try{const b=await createImageBitmap(a),l=Math.min(b.width,b.height),c=el('canvas',{width:240,height:240}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,240,240);x.imageSmoothingQuality='high';
+    x.drawImage(b,(b.width-l)/2,(b.height-l)/2,l,l,0,0,240,240);let q=.82;do fotoNova=c.toDataURL('image/jpeg',q);while(fotoNova.length>40000&&(q-=.15)>.2);
+    $('fotoVer').replaceChildren(rosto(fotoDe,fotoNova));$('fotoSalva').disabled=false;$('fotoMsg').textContent='É assim que vai aparecer.'}
+  catch{fotoNova='';$('fotoSalva').disabled=true;$('fotoMsg').textContent='Não consegui abrir essa imagem. Tente um print ou outra foto.'}};
+const docFoto=n=>db.doc('config/fotos/pessoas/'+idFoto(n));
+$('formFoto').onsubmit=async e=>{e.preventDefault();const n=fotoDe,f=fotoNova;if(f&&await grava(()=>docFoto(n).set({f}))){$('fotoDlg').close();diga('Foto de '+n+' salva.')}};
+$('fotoTira').onclick=async()=>{const n=fotoDe;if(await grava(()=>docFoto(n).delete())){$('fotoDlg').close();diga('Foto de '+n+' retirada.')}};
+let senhaDe='';
+function abreSenha(n){if(!senhasOk)return diga('Ainda conectando. Tente de novo em instantes.');const adm=n===ADMIN;senhaDe=n;
+  $('senhaTit').textContent=adm?'Nova senha do admin':'Nova senha de '+n;$('senhaMsg').textContent=adm?'Pelo menos 4 letras ou números.':'Vale a partir da próxima vez que '+n+' entrar.';
+  $('formSenha').reset();$('senhaPin').hidden=adm;$('senhaNova').hidden=!adm;$('senhaPadrao').hidden=adm||!senhas.has(chave(n));$('senha').showModal();$(adm?'senhaNova':'senhaPin').focus()}
+$('mudaAdm').onclick=()=>abreSenha(ADMIN);
+$('fotoAdm').onclick=()=>abreFoto(ADMIN);
+$('senhaNao').onclick=()=>$('senha').close();
+$('senha').addEventListener('close',()=>{$('formSenha').reset();if($('aviso').parentNode===$('senha'))document.body.append($('aviso'))});
+async function salvaSenha(s){const n=senhaDe;if(await gravaSenha(n,s).catch(()=>false)){$('senha').close();gestao();diga(s===null?n+' voltou para a senha 1234.':n===ADMIN?'Senha do admin trocada.':'Senha de '+n+' trocada.')}}
+$('senhaPadrao').onclick=()=>salvaSenha(null);
+$('formSenha').onsubmit=e=>{e.preventDefault();const adm=senhaDe===ADMIN,s=$(adm?'senhaNova':'senhaPin').value;
+  if(adm?s.length<4:!/^\d{4}$/.test(s)){$('senhaMsg').textContent=adm?'Use pelo menos 4 letras ou números.':'Use exatamente 4 números.';return}
+  salvaSenha(!adm&&s===PADRAO?null:s)};
+const salvaEquipe=nomes=>grava(()=>db.doc('config/equipe').set({nomes}));
+$('formNome').onsubmit=async e=>{e.preventDefault();const n=limpa($('novoNome').value);if(!n||!equipeOk)return;
+  if(chave(n)===chave(ADMIN)||equipe.some(x=>chave(x)===chave(n)))return diga('Esse nome já existe. Use um apelido ou sobrenome.');
+  if(await salvaEquipe([...equipe,n].sort((a,b)=>a.localeCompare(b,'pt-BR'))))$('novoNome').value=''};
+$('cardapio').addEventListener('input',()=>sujo=true);
+$('salvarCardapio').onclick=async()=>{const itens=separa($('cardapio').value);if(await grava(()=>db.doc('config/cardapio').set({itens}))){sujo=false;cardapio=itens;tudo();diga(itens.length+(itens.length===1?' item salvo.':' itens salvos.'))}};
+
+function tudo(){if(!eu)return;botao();atalhos();quadro();gestao();popup();checa()}
+
+/* ---------- conexão em tempo real ---------- */
+const vivo=t=>$('vivo').textContent=t;
+addEventListener('offline',()=>vivo('Sem internet'));
+addEventListener('online',()=>vivo(confirmado?'Ao vivo':'Reconectando…'));
+setInterval(()=>{if(eu){quadro();checa()}},60000);
+const lento=setTimeout(()=>{if(!equipeOk)$('entradaMsg').textContent='Ainda sem conexão. Confira o Wi-Fi.';if(!confirmado)vivo('Sem conexão')},10000);
+const caiu=()=>{clearTimeout(lento);confirmado=false;vivo('Desconectado. Reabra o app.');if(!equipeOk)$('entradaMsg').textContent='Não consegui abrir os avisos. Reabra o app.'};
+(async()=>{
+  entrada();
+  vivo('Conectando…');
+  if(!window.claude?.use){clearTimeout(lento);$('entradaMsg').textContent='Não consegui abrir os avisos. Reabra o app.';return}
+  claude.use('user').then(async u=>{dono=(await u?.isOwner())??false;entrada()});
+  db=await claude.use('db');
+  if(!db){clearTimeout(lento);$('entradaMsg').textContent='Não consegui abrir os avisos. Reabra o app.';return}
+  db.doc('config/equipe').onSnapshot(s=>{if(!s.exists&&s.metadata.fromCache)return;equipe=[...(s.data()?.nomes||[])];equipeOk=true;try{localStorage.setItem(LSE,JSON.stringify(equipe))}catch{}
+    if(eu&&!eu.admin&&!s.metadata.fromCache&&!equipe.includes(eu.nome))sai();
+    if(digitos.length===4)tenta(digitos);
+    entrada();tudo()},caiu);
+  db.doc('config/cardapio').onSnapshot(s=>{cardapio=[...(s.data()?.itens||[])];tudo()},caiu);
+  db.doc('config/lembrete').onSnapshot(s=>{lembrete=Number(s.data()?.em)||0;tudo()},caiu);
+  db.doc('config/trocas').onSnapshot(s=>{trocas=new Map((s.data()?.l||[]).map(x=>[x.i,x.t]));trocasOk||=!s.metadata.fromCache;tudo()},caiu);
+  db.collection('config/fotos/pessoas').limit(60).onSnapshot(s=>{fotos=new Map(s.docs.map(d=>[d.id,String(d.data().f||'')]).filter(([,f])=>/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(f)));fotosV++;
+    entrada();if(alvo&&!alvo.admin)$('codFoto').replaceChildren(rosto(alvo.nome));if(eu?.admin)gestao();if(eu)popup()},()=>{}); // sem foto, fica a inicial
+  db.doc('config/senhas').onSnapshot(s=>{if(s.metadata.fromCache&&!senhasOk)return;senhas=new Map((s.data()?.l||[]).map(x=>[x.n,x.h]));
+    const antes=senhasOk;senhasOk=true;if(!antes&&alvo){telaAdm();if(digitos.length===4)tenta(digitos);else avisaCod()}if(eu?.admin)gestao()},caiu);
+  // duas consultas pequenas: só o que está em falta, e as últimas voltas
+  let falta=[],volta=[];
+  const le=s=>s.docs.map(d=>({...d.data(),id:d.id})).filter(a=>a.item&&a.em);
+  const junta=()=>{avisos=[...new Map([...volta,...falta].map(a=>[a.id,a])).values()];tudo()};
+  db.collection('avisos').where('status','==','falta').limit(300).onSnapshot(s=>{falta=le(s);
+    if(!s.metadata.fromCache){confirmado=true;if(equipeOk)clearTimeout(lento)}
+    vivo(navigator.onLine===false?'Sem internet':confirmado?'Ao vivo':'Conectando…');junta()},caiu);
+  db.collection('avisos').where('status','==','voltou').orderBy('voltouEm','desc').limit(60).onSnapshot(s=>{volta=le(s);junta()},caiu);
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+package app.emfalta.tablet;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldPath;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Query;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Ouve os avisos em tempo real, mesmo com a tela do app fechada. Tudo roda na thread principal. */
+final class Banco {
+    private static Banco unico;
+    static Banco liga(Context c) { if (unico == null) unico = new Banco(c.getApplicationContext()); return unico; }
+    /** null quando o Firebase ainda não foi configurado */
+    static Banco pega() { return unico; }
+
+    interface Ouvinte { void mudou(); }
+
+    private final SharedPreferences guarda;
+    private final Handler relogio = new Handler(Looper.getMainLooper());
+    private final List<ListenerRegistration> ouvindo = new ArrayList<>();
+    private Map<String, Map<String, Object>> falta = new HashMap<>(), volta = new HashMap<>();
+    private final Map<String, String> fotos = new HashMap<>(), trocas = new HashMap<>();
+    private long lembrete;
+    private Regras.Pendente atual;
+    private Ouvinte ouvinte;
+
+    private Banco(Context c) {
+        guarda = c.getSharedPreferences("tablet", Context.MODE_PRIVATE);
+        FirebaseAuth.getInstance().addAuthStateListener(a -> { if (a.getCurrentUser() != null) ouve(); else para(); });
+    }
+
+    void aoMudar(Ouvinte o) { ouvinte = o; }
+    boolean ativado() { return FirebaseAuth.getInstance().getCurrentUser() != null; }
+    String nome() { return guarda.getString("nome", null); }
+    void nome(String n) { guarda.edit().putString("nome", n).apply(); recalcula(); }
+    Regras.Pendente pendente() { return atual; }
+
+    void ativa(String email, String senha) {
+        FirebaseAuth.getInstance().signInWithEmailAndPassword(email, senha)
+                .addOnFailureListener(e -> { Log.w("EmFalta", "ativar", e); relogio.postDelayed(() -> { if (!ativado()) ativa(email, senha); }, 10000); });
+    }
+
+    private void para() { for (ListenerRegistration r : ouvindo) r.remove(); ouvindo.clear(); }
+
+    /** Se uma escuta cai (sem permissão, por exemplo), recomeça todas em 15 segundos. */
+    private void caiu(Exception e) {
+        Log.w("EmFalta", "escuta", e);
+        relogio.removeCallbacks(religa);
+        relogio.postDelayed(religa, 15000);
+    }
+    private final Runnable religa = () -> { if (ativado()) ouve(); };
+
+    private void ouve() {
+        para();
+        FirebaseFirestore fs = FirebaseFirestore.getInstance();
+        ouvindo.add(fs.collection("avisos").whereEqualTo("status", "falta").limit(300).addSnapshotListener((s, e) -> {
+            if (e != null || s == null) { caiu(e); return; }
+            falta = mapa(s.getDocuments()); recalcula();
+        }));
+        ouvindo.add(fs.collection("avisos").orderBy("voltouEm", Query.Direction.DESCENDING).limit(60).addSnapshotListener((s, e) -> {
+            if (e != null || s == null) { caiu(e); return; }
+            volta = mapa(s.getDocuments()); recalcula();
+        }));
+        ouvindo.add(fs.document("config/lembrete").addSnapshotListener((d, e) -> {
+            if (e != null || d == null) { caiu(e); return; }
+            lembrete = Regras.numero(d.get("em")); recalcula();
+        }));
+        ouvindo.add(fs.document("config/trocas").addSnapshotListener((d, e) -> {
+            if (e != null || d == null) { caiu(e); return; }
+            trocas.clear();
+            Object l = d.get("l");
+            if (l instanceof List) for (Object o : (List<?>) l) if (o instanceof Map) trocas.put(String.valueOf(((Map<?, ?>) o).get("i")), String.valueOf(((Map<?, ?>) o).get("t")));
+            recalcula();
+        }));
+        ouvindo.add(fs.collection("config/fotos/pessoas").limit(60).addSnapshotListener((s, e) -> {
+            if (e != null || s == null) { caiu(e); return; }
+            fotos.clear();
+            for (DocumentSnapshot d : s.getDocuments()) { String f = d.getString("f"); if (f != null && f.startsWith("data:image/")) fotos.put(d.getId(), f); }
+            recalcula();
+        }));
+    }
+
+    private static Map<String, Map<String, Object>> mapa(List<DocumentSnapshot> l) {
+        Map<String, Map<String, Object>> m = new HashMap<>();
+        for (DocumentSnapshot d : l) { Map<String, Object> a = d.getData(); if (a != null) { a.put("id", d.getId()); m.put(d.getId(), a); } }
+        return m;
+    }
+
+    private Set<String> fechados() { return new HashSet<>(guarda.getStringSet("fechados", new HashSet<>())); }
+
+    private void recalcula() {
+        Map<String, Map<String, Object>> todos = new HashMap<>(volta);
+        todos.putAll(falta);
+        atual = Regras.pendente(new ArrayList<>(todos.values()), nome(), lembrete, fechados(), System.currentTimeMillis());
+        if (ouvinte != null) ouvinte.mudou();
+    }
+
+    /** "Entendi": fecha neste tablet na hora e avisa o gerente que a pessoa viu. */
+    void entendi() {
+        Regras.Pendente p = atual;
+        if (p == null) return;
+        String n = nome();
+        Set<String> f = fechados();
+        if (f.size() > 400) f.clear();
+        boolean ehFalta = p.tipo.equals("falta");
+        for (Map<String, Object> a : p.avisos) {
+            f.add(Regras.marca(p.tipo, a, lembrete));
+            if (n == null) continue;
+            long quando = Math.max(System.currentTimeMillis(), ehFalta ? lembrete : Regras.numero(a.get("voltouEm")));
+            FirebaseFirestore.getInstance().collection("avisos").document(String.valueOf(a.get("id")))
+                    .update(FieldPath.of(ehFalta ? "vistos" : "vistosVolta", n), quando)
+                    .addOnFailureListener(e -> Log.w("EmFalta", "visto", e));
+        }
+        guarda.edit().putStringSet("fechados", f).apply();
+        recalcula();
+    }
+
+    static String chave(String s) {
+        return Normalizer.normalize(s == null ? "" : s.trim().replaceAll("\\s+", " "), Normalizer.Form.NFD).replaceAll("[\\u0300-\\u036f]", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    static String idFoto(String n) { String i = chave(n).replaceAll("[^a-z0-9]+", "-"); return i.isEmpty() ? "x" : i; }
+
+    /** O que web/pop.html precisa para desenhar o pop-up. */
+    String dados() {
+        Regras.Pendente p = atual;
+        if (p == null) return null;
+        try {
+            JSONArray l = new JSONArray();
+            JSONObject f = new JSONObject(), t = new JSONObject();
+            for (Map<String, Object> a : p.avisos) {
+                l.put(new JSONObject(a));
+                String quem = a.get("quem") == null ? "Admin" : String.valueOf(a.get("quem")), id = idFoto(quem);
+                if (fotos.containsKey(id)) f.put(id, fotos.get(id));
+                String k = chave(String.valueOf(a.get("item")));
+                if (trocas.containsKey(k)) t.put(k, trocas.get(k));
+            }
+            return new JSONObject().put("tipo", p.tipo).put("n", nome() == null ? "" : nome()).put("l", l).put("fotos", f).put("trocas", t).toString();
+        } catch (Exception e) {
+            Log.e("EmFalta", "dados", e);
+            return null;
+        }
+    }
+}

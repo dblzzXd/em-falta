@@ -1,0 +1,44 @@
+plugins { id "com.android.application" }
+
+def chave = file("chave.p12") // criada pelo GitHub a partir do segredo CHAVE_APP; nunca vai para o repositório
+
+android {
+    namespace "app.emfalta.tablet"
+    compileSdk 35
+    defaultConfig {
+        applicationId "app.emfalta.tablet"
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+    // as telas do aplicativo são as mesmas da pasta web
+    sourceSets.main.assets.srcDirs = ["../../web"]
+    signingConfigs {
+        doApp {
+            if (chave.exists()) {
+                storeFile chave
+                storeType "PKCS12"
+                storePassword "emfalta"
+                keyAlias "emfalta"
+                keyPassword "emfalta"
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig chave.exists() ? signingConfigs.doApp : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation platform("com.google.firebase:firebase-bom:33.7.0")
+    implementation "com.google.firebase:firebase-auth"
+    implementation "com.google.firebase:firebase-firestore"
+    implementation "androidx.webkit:webkit:1.12.1"
+    implementation "androidx.core:core:1.13.1"
+}

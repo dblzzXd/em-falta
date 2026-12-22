@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function gerente() { return request.auth != null && request.auth.token.email == 'admin@example.com'; }
+    function equipe() { return gerente() || (request.auth != null && request.auth.token.email == 'tablet@example.com'); }
+    // equipe, senhas cifradas, cardápio, sugestões, fotos e lembrete: só o gerente muda
+    match /config/{resto=**} { allow read: if equipe(); allow write: if gerente(); }
+    // avisos: os tablets lançam e marcam "visto"; só o gerente apaga
+    match /avisos/{id} { allow read, create, update: if equipe(); allow delete: if gerente(); }
+  }
+}

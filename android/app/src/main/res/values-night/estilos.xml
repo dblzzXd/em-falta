@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#8C140C</color>
+    <style name="Tela" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">#1B1110</item>
+        <item name="android:navigationBarColor">#1B1110</item>
+    </style>
+</resources>
