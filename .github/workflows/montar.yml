@@ -27,17 +27,26 @@ jobs:
           javac -encoding UTF-8 -d /tmp/r android/app/src/main/java/app/emfalta/tablet/Regras.java testes/RegrasTeste.java
           java -cp /tmp/r app.emfalta.tablet.RegrasTeste
       - name: Colocar a chave do aplicativo
+        id: chave
         env:
           CHAVE_APP: ${{ secrets.CHAVE_APP }}
         run: |
-          if [ -n "$CHAVE_APP" ]; then
-            printf '%s' "$CHAVE_APP" | tr -d ' \r\n' | base64 -d > android/app/chave.p12
+          # tira espaços, quebras de linha e sinais invisíveis que vêm junto ao colar pelo celular
+          printf '%s' "$CHAVE_APP" | tr -cd 'A-Za-z0-9+/=' | base64 -d > android/app/chave.p12 2>/dev/null || true
+          if keytool -list -storetype PKCS12 -keystore android/app/chave.p12 -storepass emfalta -alias emfalta >/dev/null 2>&1; then
+            echo "boa=sim" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::Sem o segredo CHAVE_APP cada versão sai com uma chave diferente, e para atualizar será preciso desinstalar a anterior."
+            rm -f android/app/chave.p12
+            echo "boa=nao" >> "$GITHUB_OUTPUT"
+            echo "Tamanho do texto colado: $(printf '%s' "$CHAVE_APP" | wc -c) (o certo é 3428)"
           fi
-          if grep -q COLE_AQUI web/firebase-config.json; then echo "::warning::web/firebase-config.json ainda não foi preenchido. O APK abre, mas não conecta."; fi
       - name: Montar o APK
         run: gradle -p android assembleRelease --no-daemon
+      - name: Parar aqui se a chave estiver errada
+        if: steps.chave.outputs.boa != 'sim'
+        run: |
+          echo "::error::O APK foi montado sem erro, mas o segredo CHAVE_APP falta ou foi colado errado. Cole de novo o texto inteiro de chave-do-app.txt."
+          exit 1
       - name: Publicar o APK
         env:
           GH_TOKEN: ${{ github.token }}
