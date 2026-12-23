@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { api: [34, 35, 36] }
+      matrix: { api: [34, 35, 36], vez: [1, 2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -37,4 +37,4 @@ jobs:
           script: python3 testes/emulador/roda.py android/app/build/outputs/apk/debug/app-debug.apk
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "fotos-${{ matrix.api }}", path: fotos }
+        with: { name: "fotos-${{ matrix.api }}-${{ matrix.vez }}", path: fotos }

@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -53,9 +54,16 @@ final class Banco {
     void nome(String n) { guarda.edit().putString("nome", n).apply(); recalcula(); }
     Regras.Pendente pendente() { return atual; }
 
-    void ativa(String email, String senha) {
-        FirebaseAuth.getInstance().signInWithEmailAndPassword(email, senha)
-                .addOnFailureListener(e -> { Log.w("EmFalta", "ativar", e); relogio.postDelayed(() -> { if (!ativado()) ativa(email, senha); }, 10000); });
+    private int vez;
+    /** Entra na conta dos tablets e insiste de 10 em 10 segundos até conseguir, mesmo se a rede travar sem responder. */
+    void ativa(String email, String senha) { entra(email, senha, ++vez); }
+
+    private void entra(String email, String senha, int v) {
+        FirebaseAuth.getInstance().signInWithEmailAndPassword(email, senha).addOnFailureListener(e -> {
+            Log.w("EmFalta", "ativar", e);
+            if (e instanceof FirebaseAuthInvalidCredentialsException && v == vez) vez++; // senha errada: não insiste
+        });
+        relogio.postDelayed(() -> { if (v == vez && !ativado()) entra(email, senha, v); }, 10000);
     }
 
     private void para() { for (ListenerRegistration r : ouvindo) r.remove(); ouvindo.clear(); }

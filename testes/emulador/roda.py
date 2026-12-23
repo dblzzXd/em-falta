@@ -1,5 +1,5 @@
 """Usa o app como um garçom usaria, num Android de teste, e confere se o pop-up aparece com o app fechado."""
-import json,subprocess,sys,time,urllib.request,pathlib
+import json,re,subprocess,sys,time,urllib.request,pathlib
 import websocket
 P='app.emfalta.tablet';S=pathlib.Path('fotos');S.mkdir(exist_ok=True);falhas=[]
 def adb(*a,q=True):
@@ -51,7 +51,15 @@ def espera_pop(t=30):
     return False
 def abre():sh(f'am start -n {P}/.MainActivity')
 def ativa(senha='tablet123'):
-    return js('index.html',"(()=>{const i=document.querySelector('#ativa input');if(!i)return 0;i.value='%s';document.querySelector('#ativa form').requestSubmit();return 1})()"%senha)
+    """Como uma pessoa faria: digita, espera e, se a tela reclamar da rede, toca de novo."""
+    for n in range(4):
+        js('index.html',"(()=>{const i=document.querySelector('#ativa input');if(!i)return document.querySelector('#nomes button')?1:0;i.value='%s';document.querySelector('#ativa form').requestSubmit();return 1})()"%senha)
+        fim=time.time()+45
+        while time.time()<fim:
+            time.sleep(2);m=js('index.html',"(document.querySelector('#ativa p')?.textContent)||(document.querySelector('#nomes button')?'entrou':'espera')",10)
+            if m=='entrou':print('   ativou na tentativa',n+1);return
+            if m and not re.search('Conferindo|Ligando|espera|Digite',m):break
+        print('   ativação:',m,flush=True)
 def garcom(n):
     js('index.html',"(()=>{const b=[...document.querySelectorAll('#nomes button')].find(b=>b.innerText.includes('%s'));if(!b||document.querySelector('#ativa'))return 0;b.click();return 1})()"%n)
     js('index.html',"(async()=>{const e=document.querySelector('#entrada');if(e.hidden)return 1;for(const d of '1234')[...document.querySelectorAll('#teclas button')].find(b=>b.textContent===d).click();await new Promise(r=>setTimeout(r,2000));return e.hidden})()")
