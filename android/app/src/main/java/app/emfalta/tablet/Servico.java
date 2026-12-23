@@ -117,7 +117,7 @@ public class Servico extends Service {
             try {
                 tentou = System.currentTimeMillis(); como = "pedi para abrir";
                 startActivity(i);
-                relogio.postDelayed(() -> { boolean abriu = PopActivity.naTela(); como = abriu ? "abriu" : "o tablet não deixou abrir"; if (!abriu && !MainActivity.cuida()) notifica(i); }, 2000);
+                relogio.postDelayed(() -> { if (como.equals("abriu") || MainActivity.cuida()) return; como = "o tablet não deixou abrir"; notifica(i); }, 2000);
                 return;
             }
             catch (Exception e) { Log.w("EmFalta", "pop", e); como = "deu erro: " + e.getMessage(); }

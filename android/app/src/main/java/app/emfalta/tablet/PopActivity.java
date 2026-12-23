@@ -19,7 +19,6 @@ public class PopActivity extends Activity {
         aberta.desenha();
         return true;
     }
-    static boolean naTela() { return aberta != null; }
     static void fecha() { if (aberta != null) aberta.finish(); }
 
     @Override protected void onCreate(Bundle b) {
@@ -31,7 +30,7 @@ public class PopActivity extends Activity {
         setContentView(pagina);
     }
 
-    @Override protected void onStart() { super.onStart(); aberta = this; desenha(); }
+    @Override protected void onStart() { super.onStart(); aberta = this; Servico.como = "abriu"; desenha(); }
     @Override protected void onStop() { if (aberta == this) aberta = null; super.onStop(); }
     @Override protected void onDestroy() { if (aberta == this) aberta = null; if (pagina != null) pagina.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() {} // só fecha com Entendi

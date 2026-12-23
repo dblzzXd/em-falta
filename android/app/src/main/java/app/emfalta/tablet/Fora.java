@@ -22,13 +22,18 @@ final class Fora {
     static void liga(Context c) {
         if (unica != null) return;
         unica = new Fora(c);
-        unica.abre();
+        // se a tela do app também está abrindo, ela vai primeiro e chama pronta(); sem a tela, abre em 20 segundos
+        Fora f = unica;
+        principal.postDelayed(() -> { if (unica == f && f.pagina == null) f.abre(); }, MainActivity.abrindo() ? 20000 : 0);
     }
 
     static void desliga() {
         if (unica != null && unica.pagina != null) unica.pagina.destroy();
         unica = null;
     }
+
+    /** A tela do app terminou de ler o login. */
+    static void pronta() { if (unica != null && unica.pagina == null) unica.abre(); }
 
     static boolean ligada() { return unica != null && unica.ligada; }
 
@@ -43,7 +48,7 @@ final class Fora {
     }
 
     /** Chamado de 15 em 15 segundos: se a página não conseguiu ligar em um minuto, tenta de novo. */
-    static void confere() { if (unica != null && !unica.ligada && ++unica.espera >= 4) unica.abre(); }
+    static void confere() { if (unica != null && unica.pagina != null && !unica.ligada && ++unica.espera >= 4) unica.abre(); }
 
     private void abre() {
         WebView velha = pagina;

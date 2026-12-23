@@ -88,5 +88,5 @@ async function trazDados(fs){
           ativando=false;chegou(auth.currentUser)}}
       catch(x){ativando=false;b.disabled=false;const c=x?.code||'';msg.textContent=/network/.test(c)?'Sem internet. Confira o Wi-Fi.':/too-many/.test(c)?'Muitas tentativas. Espere alguns minutos.':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'Senha errada. Tente de novo.':'Não deu certo ('+c+').'}};
   };
-  onAuthStateChanged(auth,chegou);
+  onAuthStateChanged(auth,u=>{if(noTablet)Tablet.pronta?.();return chegou(u)});
 })().catch(()=>telaCheia('Sem conexão','Confira o Wi-Fi e abra o app de novo.'));
