@@ -125,6 +125,37 @@ with sync_playwright() as pw:
     F.evaluate("sessionStorage.fora='0'");F.reload();F.wait_for_selector('#ativa');ok('parte de fora sem login: o app pede a senha em vez de ficar mudo','Falta ligar os avisos' in F.inner_text('#ativa'))
     F.evaluate('window.LIGA=0');F.fill('#ativa input','tablet123');F.click('#ativa .sun');F.wait_for_selector('#ativa .line',timeout=25000);ok('se não ligar, avisa na tela','não ligaram' in F.inner_text('#ativa'))
     F.evaluate('window.LIGA=1');F.click('#ativa .sun');F.wait_for_selector('#ativa',state='detached');ok('tentar de novo funciona',True);c.close()
+    # ---------- acesso do bar ----------
+    print('--- acesso do bar')
+    d=base();d['config/equipe']={'nomes':['Bar','Barbosa',*NOMES[:5]]};c=mundo(True,'dark',d)
+    def ap(gerente,i):
+        q=c.new_page();q.set_viewport_size({'width':600,'height':960});q.on('pageerror',lambda e:erros.append(str(e)))
+        if not gerente:q.add_init_script(PONTE)
+        q.goto('https://app.test/?ap=bar%d'%i);q.fill('#ativa input','gerente123' if gerente else 'tablet123');q.click('#ativa .sun');q.wait_for_selector('#nomes button');q.wait_for_timeout(300);return q
+    G,B,H,D=ap(True,1),ap(False,2),ap(False,3),ap(False,4)
+    G.click('#adminEntrar');G.fill('#senhaAdm','abcd');G.fill('#senhaAdm2','abcd');G.click('#entrarAdm');G.wait_for_selector('#app:not([hidden])')
+    B.click('#nomes >> text=/^Bar$/')
+    for x in '1234':B.click(f'#teclas >> text="{x}"')
+    B.wait_for_selector('#app:not([hidden])');pin(H,'Hugo');pin(D,'Barbosa')
+    ok('gerente vê qual nome é o do bar',G.locator('#equipe >> text=Também diz o que voltou').count()==1)
+    ok('bar não vê a parte do gerente',B.is_hidden('#gestao') and B.is_hidden('#lembrar'))
+    H.click('#atalhos >> text=ÁGUA DE COCO');H.click('#avisar')
+    for q in (B,D,G):q.wait_for_selector('#pop[open]');q.click('#popOk')
+    B.wait_for_selector('#lista >> text=Voltou');ok('bar tem o botão Voltou, sem Apagar nem sugestão',B.locator('#lista button').count()==1)
+    ok('garçom não tem o botão, nem a Barbosa',H.locator('#lista button').count()==0 and D.locator('#lista button').count()==0)
+    if len(sys.argv)>1:B.wait_for_timeout(400);B.screenshot(path=str(pathlib.Path(sys.argv[1])/'bar-em-falta.png'))
+    B.click('#lista >> text=Voltou');H.wait_for_selector('#pop[open]');D.wait_for_selector('#pop[open]');ok('bar marca que voltou e a equipe é avisada','Pode vender de novo' in H.inner_text('#pop'));H.click('#popOk');D.click('#popOk')
+    if G.is_visible('#pop'):G.click('#popOk')
+    ok('gerente vê que foi o bar',', por Bar.' in G.inner_text('#historico'));ok('garçom não vê a lista Já voltaram',H.is_hidden('#jaVoltou') and D.is_hidden('#jaVoltou'))
+    if len(sys.argv)>1:B.wait_for_selector('#aviso',state='hidden');B.screenshot(path=str(pathlib.Path(sys.argv[1])/'bar-ja-voltaram.png'))
+    B.click('#voltaram >> text=Não voltou');H.wait_for_selector('#pop[open]');D.wait_for_selector('#pop[open]');ok('bar diz que não voltou: todos veem Estamos sem, em nome do bar','Estamos sem' in H.inner_text('#pop') and 'Aviso de Bar' in H.inner_text('#pop'))
+    H.click('#popOk');D.click('#popOk');H.wait_for_timeout(400);ok('e ninguém recebe Voltou por engano',H.is_hidden('#pop') and D.is_hidden('#pop') and B.is_hidden('#jaVoltou'))
+    B.click('#avisoBt');H.wait_for_selector('#pop[open]');ok('Desfazer do bar funciona','Pode vender de novo' in H.inner_text('#pop'))
+    # voltou e acabou de novo antes de o garçom ler: só pode aparecer a falta
+    B.fill('#item','ÁGUA DE COCO, caju');B.click('#avisar');H.wait_for_function("document.querySelector('#popTopo').textContent=='Estamos sem'");ok('bar lança itens, até um que não estava na lista','Caju' in H.inner_text('#pop'))
+    H.click('#popOk');H.wait_for_timeout(500);ok('acabou de novo: não aparece Pode vender',H.is_hidden('#pop'))
+    ok('o item novo vira botão depois de voltar',(lambda:(B.click('[aria-label="Caju voltou"]'),B.wait_for_selector('#atalhos >> text=Caju'),True)[2])())
+    c.close()
     # ---------- 3. o pop-up por cima dos outros apps ----------
     print('--- pop-up do Android')
     for tam in ((600,960),(960,600),(800,1280)):

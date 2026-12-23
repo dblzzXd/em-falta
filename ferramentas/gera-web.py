@@ -20,9 +20,44 @@ TROCAS=[
  ('Não consegui abrir os avisos. Reabra a página.','Não consegui abrir os avisos. Reabra o app.'),
  # conversa com a parte Android (window.Tablet só existe dentro do aplicativo)
  ("function toca(){if(Date.now()-ultimoSom<1500)return;ultimoSom=Date.now();","function toca(){if(Date.now()-ultimoSom<1500)return;ultimoSom=Date.now();if(window.Tablet){if(!document.hidden)Tablet.tocar();return}"),
- ("function entra(q){eu=q;","function entra(q){eu=q;window.Tablet?.entrou(q.nome);"),
+ ("function entra(q){eu=q;","function entra(q){eu={...q,bar:!q.admin&&ehBar(q.nome)};window.Tablet?.entrou(q.nome);$('app').classList.toggle('bar',eu.bar);"),
  ("function sai(){eu=null;","function sai(){eu=null;window.Tablet?.saiu();"),
  ("$('sair').onclick=sai;","$('sair').onclick=()=>{window.Tablet?.esqueceu();sai()};"),
+ # acesso do bar: quem se chama "Bar" na equipe é um garçom que também diz o que voltou e o que não voltou
+ ("const idFoto=n=>","const ehBar=n=>/(^| )bar( |$)/.test(chave(n));\nconst idFoto=n=>"),
+ ('@media(max-width:759px){.admin #quadro{order:-1}}','@media(max-width:759px){.admin #quadro,.bar #quadro{order:-1}}'),
+ ('</style>\n<div id="app" hidden>',"""#jaVoltou{margin-top:36px}
+#jaVoltou h2{font-size:30px}
+#jaVoltou ul{list-style:none;margin:10px 0 0;padding:0}
+#jaVoltou li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:2px solid #ffffff59}
+#jaVoltou b{display:block;font:800 28px/1.05 var(--big);overflow-wrap:anywhere}
+#jaVoltou li button{flex:none}
+</style>
+<div id="app" hidden>"""),
+ ('<ul id="lista"></ul></section>','<ul id="lista"></ul><div id="jaVoltou" hidden><h2>Já voltaram</h2><ul id="voltaram"></ul></div></section>'),
+ ("    return li}));\n}\n$('lembrar')","""    if(eu.bar)li.append(el('div',{className:'acoes'},el('button',{className:'sun',textContent:'Voltou',ariaLabel:a.item+' voltou',onclick:()=>voltou(as)})));
+    return li}));
+}
+// só no bar: o que voltou nas últimas 12 horas, para corrigir se foi engano
+let voltaramSig='';
+function voltaram(){
+  const fora=new Set(emFalta().map(a=>chave(a.item))),m=new Map();
+  if(eu.bar)for(const a of avisos)if(a.status==='voltou'&&a.voltouEm>Date.now()-12*36e5&&!fora.has(chave(a.item))){const k=chave(a.item);if(!(m.get(k)?.voltouEm>=a.voltouEm))m.set(k,a)}
+  const l=[...m.values()].sort((a,b)=>b.voltouEm-a.voltouEm),s=JSON.stringify([l,new Date().toDateString()]);
+  $('jaVoltou').hidden=!l.length;if(s===voltaramSig)return;voltaramSig=s;
+  $('voltaram').replaceChildren(...l.map(a=>el('li',{},el('span',{},el('b',{textContent:a.item}),'Voltou '+hora(a.voltouEm)+(a.voltouPor?', por '+a.voltouPor:'')),el('button',{className:'line',textContent:'Não voltou',ariaLabel:a.item+' não voltou',onclick:()=>naoVoltou(a)}))));
+}
+async function naoVoltou(a){const t=Date.now(),n=eu.nome,{id,voltouEm,voltouPor,vistosVolta,checado,...d}=structuredClone(a);
+  if(await grava(()=>db.doc('avisos/'+id).set({...d,quem:n,em:t,rev:t,status:'falta',vistos:{[n]:t}})))
+    diga(a.item+' continua em falta. Todos serão avisados.',async()=>{const v=Date.now(),{id,...o}=structuredClone(a);await grava(()=>db.doc('avisos/'+id).set({...o,voltouEm:v,voltouPor:n,vistosVolta:{[n]:v}}))})}
+$('lembrar')"""),
+ ("botao();atalhos();quadro();gestao();popup();checa()}","botao();atalhos();quadro();voltaram();gestao();popup();checa()}"),
+ # quem disse que voltou
+ ("update({status:'voltou',voltouEm:t,","update({status:'voltou',voltouEm:t,voltouPor:eu.nome,"),
+ ("'. Voltou '+hora(a.voltouEm)+'.'","'. Voltou '+hora(a.voltouEm)+(a.voltouPor&&a.voltouPor!==ADMIN?', por '+a.voltouPor:'')+'.'"),
+ ("'Senha própria':'Senha 1234'})","'Senha própria':'Senha 1234'})),...(ehBar(n)?[el('small',{textContent:'Também diz o que voltou'})]:[]"),
+ # item que acabou de novo não pode aparecer como "Pode vender de novo" (a mesma regra está em Regras.java)
+ ("  const v=avisos.filter(a=>a.status==='voltou'&&","  const fora=new Set(emFalta().map(a=>chave(a.item))),v=avisos.filter(a=>a.status==='voltou'&&!fora.has(chave(a.item))&&"),
 ]
 for a,b in TROCAS:
     assert s.count(a)==1,(s.count(a),a[:70]);s=s.replace(a,b)

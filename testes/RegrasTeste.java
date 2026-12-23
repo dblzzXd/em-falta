@@ -33,6 +33,10 @@ public class RegrasTeste {
         ok("aviso de ontem não toca em tablet sem ninguém", quem(List.of(velho), null, 0, nada), "nada");
         ok("mas aparece para quem ainda não viu", quem(List.of(velho), "Raí", 0, nada), "falta[5]");
         ok("dois itens num pop-up só", quem(List.of(coco, velho), "Raí", 0, nada), "falta[1, 5]");
+        Map<String, Object> deNovo = a("id", "6", "item", "gelo ", "quem", "Bar", "em", T - 100, "status", "falta", "vistos", Map.of("Simão", T - 50));
+        ok("acabou de novo: não diz que voltou", quem(List.of(volta, deNovo), "Simão", 0, nada), "nada");
+        ok("voltou de novo: aí diz", quem(List.of(volta, a("id", "7", "item", "GELO", "quem", "Bar", "em", T - 100, "status", "voltou", "voltouEm", T - 10, "vistos", Map.of("Simão", T - 50))), "Simão", 0, nada), "volta[3, 7]");
+        ok("bar disse que não voltou: avisa quem já tinha visto", quem(List.of(a("id", "3", "item", "GELO", "quem", "Bar", "em", T - 5, "rev", T - 5, "status", "falta", "vistos", Map.of("Bar", T - 5))), "Simão", 0, Set.of(Regras.marca("falta", volta, 0))), "falta[3]");
         System.out.println(ruins == 0 ? "TUDO CERTO" : ruins + " FALHAS");
         if (ruins > 0) System.exit(1);
     }

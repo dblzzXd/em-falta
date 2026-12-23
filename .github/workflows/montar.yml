@@ -64,5 +64,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/upload-pages-artifact@v3
         with: { path: web }
+      # sem esta espera o GitHub às vezes ainda não enxerga o arquivo que acabou de receber
+      - run: sleep 20
       - id: site
         uses: actions/deploy-pages@v4

@@ -89,7 +89,7 @@ claude-header strong{font:800 26px/1 var(--big)}
 #sair{min-height:44px;padding:6px 14px}
 #palco{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}
 @media(min-width:760px){#palco{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
-@media(max-width:759px){.admin #quadro{order:-1}}
+@media(max-width:759px){.admin #quadro,.bar #quadro{order:-1}}
 #lancar{padding:24px clamp(16px,3vw,32px) 32px}
 #lancar h2{font-size:clamp(32px,5vw,42px);margin-bottom:14px}
 #lancar form{display:grid;gap:12px}
@@ -113,6 +113,12 @@ claude-header strong{font:800 26px/1 var(--big)}
 .det{margin-top:8px;font-size:17px}
 .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .ofereca{margin-top:8px;font-size:20px;font-weight:700}
+#jaVoltou{margin-top:36px}
+#jaVoltou h2{font-size:30px}
+#jaVoltou ul{list-style:none;margin:10px 0 0;padding:0}
+#jaVoltou li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:2px solid #ffffff59}
+#jaVoltou b{display:block;font:800 28px/1.05 var(--big);overflow-wrap:anywhere}
+#jaVoltou li button{flex:none}
 </style>
 <div id="app" hidden>
   <claude-header><strong>Em falta</strong><span id="quemSou"><span id="nomeEu"></span><span id="vivo" role="status"></span></span><button id="sair" class="line">Sair</button></claude-header>
@@ -126,7 +132,7 @@ claude-header strong{font:800 26px/1 var(--big)}
       <div id="atalhos"></div>
       <p id="dica" hidden></p>
     </section>
-    <section id="quadro" aria-live="polite"><div id="topoQuadro"><h2 id="quadroTit"></h2><button id="lembrar" class="sun" hidden>Lembrar todos</button></div><p id="lembrarInfo" hidden></p><p id="tudoBem">Pode vender tudo do cardápio.</p><ul id="lista"></ul></section>
+    <section id="quadro" aria-live="polite"><div id="topoQuadro"><h2 id="quadroTit"></h2><button id="lembrar" class="sun" hidden>Lembrar todos</button></div><p id="lembrarInfo" hidden></p><p id="tudoBem">Pode vender tudo do cardápio.</p><ul id="lista"></ul><div id="jaVoltou" hidden><h2>Já voltaram</h2><ul id="voltaram"></ul></div></section>
   </div>
 
   <style>
@@ -222,6 +228,7 @@ const oferece=i=>limpa(trocas.get(chave(i)));
 const ESPERA=4*36e5; // depois de 4 h em falta, o app pergunta ao admin se já voltou
 let equipeOk=false,confirmado=false,sujo=false;
 let fotos=new Map(),fotosV=0;
+const ehBar=n=>/(^| )bar( |$)/.test(chave(n));
 const idFoto=n=>chave(n).replace(/[^a-z0-9]+/g,'-')||'x';
 const rosto=(n,f=fotos.get(idFoto(n)))=>f?el('img',{className:'foto',src:f,alt:''}):el('span',{className:'foto',textContent:n[0].toUpperCase(),ariaHidden:'true'});
 let senhas=new Map(),senhasOk=false,resumo=false,repete=0;
@@ -312,7 +319,7 @@ $('formAdm').onsubmit=async e=>{e.preventDefault();const s=$('senhaAdm').value;i
   ocupado=true;const ok=await gravaSenha(ADMIN,s).catch(()=>false);ocupado=false;
   ok?entra({nome:ADMIN,admin:true}):avisaCod('Não deu para salvar a senha. Tente de novo.')};
 $('voltarAdm').onclick=escolhe;
-function entra(q){eu=q;window.Tablet?.entrou(q.nome);escolhe();$('formAdm').reset();vistosAqui.clear();tocados.clear();resumo=!q.admin;assinatura='';
+function entra(q){eu={...q,bar:!q.admin&&ehBar(q.nome)};window.Tablet?.entrou(q.nome);$('app').classList.toggle('bar',eu.bar);escolhe();$('formAdm').reset();vistosAqui.clear();tocados.clear();resumo=!q.admin;assinatura='';
   $('entrada').hidden=true;$('app').hidden=false;$('app').classList.toggle('admin',q.admin);$('gestao').hidden=!q.admin;$('nomeEu').textContent=q.nome;scrollTo(0,0);tudo()}
 function sai(){eu=null;window.Tablet?.saiu();resumo=false;$('aviso').hidden=true;for(const d of ['pop','checa','troca','senha','fotoDlg'])if($(d).open)$(d).close();$('item').value='';$('app').hidden=true;$('entrada').hidden=false;escolhe();entrada()}
 // Ao abrir, a primeira tela é sempre a escolha do nome.
@@ -377,13 +384,26 @@ function quadro(){
       if(devem.length)li.append(el('p',{className:'det',textContent:faltam.length?'Viram '+(devem.length-faltam.length)+' de '+devem.length+'. Ainda não: '+faltam.join(', ')+'.':'Toda a equipe já viu.'}));
       li.append(el('div',{className:'acoes'},el('button',{className:'sun',textContent:'Voltou',onclick:()=>voltou(as)}),el('button',{className:'line',textContent:o?'Mudar sugestão':'O que oferecer',onclick:()=>abreTroca(a.item)}),el('button',{className:'line',textContent:'Apagar',onclick:()=>apaga(as)})));
     }
+    if(eu.bar)li.append(el('div',{className:'acoes'},el('button',{className:'sun',textContent:'Voltou',ariaLabel:a.item+' voltou',onclick:()=>voltou(as)})));
     return li}));
 }
+// só no bar: o que voltou nas últimas 12 horas, para corrigir se foi engano
+let voltaramSig='';
+function voltaram(){
+  const fora=new Set(emFalta().map(a=>chave(a.item))),m=new Map();
+  if(eu.bar)for(const a of avisos)if(a.status==='voltou'&&a.voltouEm>Date.now()-12*36e5&&!fora.has(chave(a.item))){const k=chave(a.item);if(!(m.get(k)?.voltouEm>=a.voltouEm))m.set(k,a)}
+  const l=[...m.values()].sort((a,b)=>b.voltouEm-a.voltouEm),s=JSON.stringify([l,new Date().toDateString()]);
+  $('jaVoltou').hidden=!l.length;if(s===voltaramSig)return;voltaramSig=s;
+  $('voltaram').replaceChildren(...l.map(a=>el('li',{},el('span',{},el('b',{textContent:a.item}),'Voltou '+hora(a.voltouEm)+(a.voltouPor?', por '+a.voltouPor:'')),el('button',{className:'line',textContent:'Não voltou',ariaLabel:a.item+' não voltou',onclick:()=>naoVoltou(a)}))));
+}
+async function naoVoltou(a){const t=Date.now(),n=eu.nome,{id,voltouEm,voltouPor,vistosVolta,checado,...d}=structuredClone(a);
+  if(await grava(()=>db.doc('avisos/'+id).set({...d,quem:n,em:t,rev:t,status:'falta',vistos:{[n]:t}})))
+    diga(a.item+' continua em falta. Todos serão avisados.',async()=>{const v=Date.now(),{id,...o}=structuredClone(a);await grava(()=>db.doc('avisos/'+id).set({...o,voltouEm:v,voltouPor:n,vistosVolta:{[n]:v}}))})}
 $('lembrar').onclick=async()=>{if($('lembrar').disabled)return;$('lembrar').disabled=true;const em=Date.now();
   if(await grava(()=>db.doc('config/lembrete').set({em}))){lembrete=Math.max(lembrete,em);diga('Lembrete enviado para a equipe.');setTimeout(()=>eu&&quadro(),61000)}else $('lembrar').disabled=false;
   quadro()};
 async function voltou(as){const t=Date.now(),quem=eu.nome;
-  for(const a of as)if(!await grava(()=>db.doc('avisos/'+a.id).update({status:'voltou',voltouEm:t,vistosVolta:{[eu.nome]:t}})))return;
+  for(const a of as)if(!await grava(()=>db.doc('avisos/'+a.id).update({status:'voltou',voltouEm:t,voltouPor:eu.nome,vistosVolta:{[eu.nome]:t}})))return;
   diga(as[0].item+' voltou. Todos serão avisados.',async()=>{for(const {id,...d} of as)await grava(()=>db.doc('avisos/'+id).set({...structuredClone(d),vistos:{[quem]:Date.now()},rev:Date.now()}))})}
 async function apaga(as){const copia=as.map(({id,...d})=>[id,structuredClone(d)]);
   for(const [id] of copia)if(!await grava(()=>db.doc('avisos/'+id).delete()))return;
@@ -404,7 +424,7 @@ function popup(){
   if(!eu||!confirmado)return;
   const n=eu.nome,novo=(tipo,a)=>!vistosAqui.has(marca(tipo,a));
   const f=emFalta().filter(a=>(resumo||precisa(a,n))&&novo('falta',a));if(!f.length)resumo=false;
-  const v=avisos.filter(a=>a.status==='voltou'&&a.voltouEm>Date.now()-12*36e5&&(a.quem===n||a.vistos?.[n])&&!((a.vistosVolta?.[n]||0)>=a.voltouEm)&&novo('volta',a));
+  const fora=new Set(emFalta().map(a=>chave(a.item))),v=avisos.filter(a=>a.status==='voltou'&&!fora.has(chave(a.item))&&a.voltouEm>Date.now()-12*36e5&&(a.quem===n||a.vistos?.[n])&&!((a.vistosVolta?.[n]||0)>=a.voltouEm)&&novo('volta',a));
   const tipo=f.length?'falta':v.length?'volta':null,l=tipo==='falta'?f:v;
   if(!tipo){popAtual=null;caraSig='';if($('pop').open)$('pop').close();return}
   const itens=[...new Map(l.map(a=>[chave(a.item),a.item])).values()];
@@ -456,13 +476,13 @@ $('aindaNao').onclick=async()=>{const l=checaAtual.flat(),t=Date.now();adiado=t+
 /* ---------- gestão do admin ---------- */
 function gestao(){
   if(!eu?.admin)return;
-  $('equipe').replaceChildren(...equipe.map(n=>el('li',{},el('button',{className:'daFoto',ariaLabel:'Foto de '+n,onclick:()=>abreFoto(n)},rosto(n)),el('span',{},n,el('small',{textContent:senhas.has(chave(n))?'Senha própria':'Senha 1234'})),
+  $('equipe').replaceChildren(...equipe.map(n=>el('li',{},el('button',{className:'daFoto',ariaLabel:'Foto de '+n,onclick:()=>abreFoto(n)},rosto(n)),el('span',{},n,el('small',{textContent:senhas.has(chave(n))?'Senha própria':'Senha 1234'})),...(ehBar(n)?[el('small',{textContent:'Também diz o que voltou'})]:[]),
     el('button',{className:'line',textContent:'Senha',ariaLabel:'Mudar a senha de '+n,onclick:()=>abreSenha(n)}),
     el('button',{className:'line',textContent:'Tirar',ariaLabel:'Tirar '+n,onclick:()=>{const antes=equipe;salvaEquipe(equipe.filter(x=>x!==n)).then(ok=>ok&&diga(n+' saiu da equipe.',()=>salvaEquipe(antes)))}}))));
   if(!sujo)$('cardapio').value=cardapio.join('\n');
   const h=avisos.filter(a=>a.status==='voltou').sort((a,b)=>b.voltouEm-a.voltouEm).slice(0,30);
   $('histVazio').hidden=!!h.length;
-  $('historico').replaceChildren(...h.map(a=>el('li',{},el('span',{textContent:a.item},el('small',{textContent:'Acabou '+hora(a.em)+', por '+a.quem+'. Voltou '+hora(a.voltouEm)+'.'})),el('button',{className:'line',textContent:'Apagar',ariaLabel:'Apagar registro de '+a.item,onclick:()=>apaga([a])}))));
+  $('historico').replaceChildren(...h.map(a=>el('li',{},el('span',{textContent:a.item},el('small',{textContent:'Acabou '+hora(a.em)+', por '+a.quem+'. Voltou '+hora(a.voltouEm)+(a.voltouPor&&a.voltouPor!==ADMIN?', por '+a.voltouPor:'')+'.'})),el('button',{className:'line',textContent:'Apagar',ariaLabel:'Apagar registro de '+a.item,onclick:()=>apaga([a])}))));
 }
 let fotoDe='',fotoNova='';
 function abreFoto(n){fotoDe=n;fotoNova='';$('formFoto').reset();$('fotoTit').textContent='Foto de '+n;$('fotoMsg').textContent=n===ADMIN?'Aparece nos avisos que você enviar.':'Aparece na entrada e nos avisos que a pessoa enviar.';$('fotoVer').replaceChildren(rosto(n));
@@ -498,7 +518,7 @@ $('formNome').onsubmit=async e=>{e.preventDefault();const n=limpa($('novoNome').
 $('cardapio').addEventListener('input',()=>sujo=true);
 $('salvarCardapio').onclick=async()=>{const itens=separa($('cardapio').value);if(await grava(()=>db.doc('config/cardapio').set({itens}))){sujo=false;cardapio=itens;tudo();diga(itens.length+(itens.length===1?' item salvo.':' itens salvos.'))}};
 
-function tudo(){if(!eu)return;botao();atalhos();quadro();gestao();popup();checa()}
+function tudo(){if(!eu)return;botao();atalhos();quadro();voltaram();gestao();popup();checa()}
 
 /* ---------- conexão em tempo real ---------- */
 const vivo=t=>$('vivo').textContent=t;

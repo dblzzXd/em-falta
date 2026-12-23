@@ -16,6 +16,7 @@ Aplicativo de restaurante: o garçom avisa o que acabou e todos os tablets receb
 - As telas têm de continuar iguais ao original. Depois de mexer em `web/`, rode `python3 testes/telas.py`: tudo tem de dar OK.
 - Mudou a regra de quem recebe pop-up? Ela existe em dois lugares: `popup()` na página e `Regras.java`. Mude os dois e rode `testes/RegrasTeste.java`.
 - Mexeu em `android/` ou `web/fora.html`? Envie para um ramo `teste-*`: o GitHub usa o app num Android simulado, com banco de mentira. Nunca teste contra o Firebase de verdade.
+- Acesso do bar: quem se chama "Bar" na equipe (ou tem a palavra "bar" no nome) é um garçom com os botões "Voltou" e "Não voltou". Só a tela separa os dois; no Firestore é a mesma conta dos tablets.
 - Dois acessos no Firebase: `tablet@example.com` (lança e marca visto) e `admin@example.com` (tudo). Os e-mails estão em `web/firebase.js` e em `firestore.rules`. Quem protege os dados são as regras do Firestore; a senha de 4 números é só a trava do dia a dia.
 - O repositório é público: nunca coloque aqui nomes, fotos, senhas, `dados-iniciais.json` nem a chave do app. O conteúdo de `web/firebase-config.json` pode ficar público, é assim que o Firebase funciona.
 - O vermelho, o amarelo e a letra Barlow são a identidade do app. Não troque.

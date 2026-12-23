@@ -1,7 +1,10 @@
 package app.emfalta.tablet;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -33,6 +36,11 @@ final class Regras {
         return "falta" + a.get("id") + (numero(a.get("rev")) == 0 ? "" : numero(a.get("rev"))) + (lembrou(a, lembrete) ? "L" + lembrete : "");
     }
 
+    /** O mesmo item escrito com ou sem acento, em maiúscula ou minúscula. Igual a chave() na página. */
+    static String chave(Object item) {
+        return Normalizer.normalize(String.valueOf(item).replaceAll("\\s+", " ").trim(), Normalizer.Form.NFD).replaceAll("[\u0300-\u036f]", "").toLowerCase(Locale.ROOT);
+    }
+
     static final class Pendente {
         final String tipo;
         final List<Map<String, Object>> avisos;
@@ -44,13 +52,16 @@ final class Regras {
      *  @return o que mostrar agora, ou null. Falta vem antes de volta, como na página. */
     static Pendente pendente(List<Map<String, Object>> avisos, String nome, long lembrete, Set<String> fechados, long agora) {
         List<Map<String, Object>> falta = new ArrayList<>(), volta = new ArrayList<>();
+        // o que acabou de novo não pode aparecer como "Pode vender de novo"
+        Set<String> fora = new HashSet<>();
+        for (Map<String, Object> a : avisos) if ("falta".equals(a.get("status"))) fora.add(chave(a.get("item")));
         for (Map<String, Object> a : avisos) {
             if (a.get("item") == null || numero(a.get("em")) == 0) continue;
             if ("falta".equals(a.get("status"))) {
                 // sem ninguém no tablet não há "visto" gravado: vale só o que é do dia
                 boolean recente = nome != null || Math.max(numero(a.get("em")), lembrou(a, lembrete) ? lembrete : 0) > agora - DOZE_HORAS;
                 if (recente && precisa(a, nome, lembrete) && !fechados.contains(marca("falta", a, lembrete))) falta.add(a);
-            } else if ("voltou".equals(a.get("status"))) {
+            } else if ("voltou".equals(a.get("status")) && !fora.contains(chave(a.get("item")))) {
                 long em = numero(a.get("voltouEm"));
                 boolean dele = nome != null && (nome.equals(a.get("quem")) || doMapa(a.get("vistos"), nome) > 0);
                 if (dele && em > agora - DOZE_HORAS && doMapa(a.get("vistosVolta"), nome) < em && !fechados.contains(marca("volta", a, lembrete))) volta.add(a);
