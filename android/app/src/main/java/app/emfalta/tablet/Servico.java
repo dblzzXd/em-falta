@@ -52,6 +52,7 @@ public class Servico extends Service {
         else startForeground(LIGADO, n);
         if (Banco.pega() != null) Banco.pega().aoMudar(this::confere);
         confere();
+        Fora.liga(this);
         relogio.postDelayed(tique, INTERVALO);
     }
 
@@ -61,6 +62,7 @@ public class Servico extends Service {
 
     @Override public void onDestroy() {
         desde = 0;
+        Fora.desliga();
         relogio.removeCallbacksAndMessages(null);
         if (Banco.pega() != null) Banco.pega().aoMudar(null);
         super.onDestroy();
@@ -70,6 +72,7 @@ public class Servico extends Service {
         @Override public void run() {
             relogio.postDelayed(this, INTERVALO);
             Banco b = Banco.pega();
+            Fora.confere();
             cobraAtivacao(b);
             // se alguém saiu do pop-up sem tocar em Entendi, ele volta
             if (b != null && b.pendente() != null && repete > 0 && !MainActivity.cuida()) { repete--; mostra(b.pendente().tipo.equals("falta")); }
@@ -79,7 +82,7 @@ public class Servico extends Service {
     /** Sem login a parte de fora fica muda: avisa no tablet em vez de falhar calada. */
     private void cobraAtivacao(Banco b) {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (b == null || b.ativado()) { semLogin = 0; nm.cancel(ATIVAR); return; }
+        if (b == null || b.ativado() || Fora.ligada()) { semLogin = 0; nm.cancel(ATIVAR); return; }
         if (++semLogin != 4) return; // um minuto sem login
         PendingIntent pi = PendingIntent.getActivity(this, 3, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         nm.notify(ATIVAR, new Notification.Builder(this, Aplicativo.CANAL_AVISO).setSmallIcon(R.drawable.aviso_peq)

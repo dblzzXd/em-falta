@@ -64,11 +64,12 @@ async function trazDados(fs){
   let entregue=false;
   // a tela e os avisos por cima dos outros apps têm logins separados; os dois precisam valer
   const foraLigada=()=>!noTablet||Tablet.ligado?.()!==false;
-  const esperaFora=async()=>{for(let i=0;i<30&&!foraLigada();i++)await new Promise(r=>setTimeout(r,500));return foraLigada()};
+  const esperaFora=async()=>{for(let i=0;i<40&&!foraLigada();i++)await new Promise(r=>setTimeout(r,500));return foraLigada()};
   let semFora=false,ativando=false;
   const chegou=async u=>{
     const certo=noTablet?TABLET:GERENTE;
     if(ativando)return;
+    if(u?.email===certo&&!entregue&&!semFora&&!foraLigada())await esperaFora();
     if(u?.email===certo&&(semFora||foraLigada())){fecha();if(entregue)return;entregue=true;
       if(!noTablet)await trazDados(fs);
       window.__banco({db:fazBanco(fs),user:{isOwner:async()=>!noTablet}});return}

@@ -2,6 +2,7 @@ package app.emfalta.tablet;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -16,7 +17,11 @@ final class Pagina {
     private Pagina() {}
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
-    static WebView nova(Context c, Object ponte, String arquivo) {
+    static WebView nova(Context c, Object ponte, String arquivo) { return nova(c, ponte, arquivo, null); }
+
+    /** @param sumiu o que fazer se o Android encerrar a página para liberar memória */
+    @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
+    static WebView nova(Context c, Object ponte, String arquivo, Runnable sumiu) {
         WebView w = new WebView(c);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
@@ -28,6 +33,12 @@ final class Pagina {
         WebViewAssetLoader arquivos = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(c)).build();
         w.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return arquivos.shouldInterceptRequest(r.getUrl()); }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                if (sumiu == null) return false;
+                v.destroy();
+                sumiu.run();
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(ENDERECO); }
         });
         w.addJavascriptInterface(ponte, "Tablet");

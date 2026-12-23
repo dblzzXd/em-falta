@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><title>Em falta</title>
+<!-- Sem nada na tela: o serviço do tablet deixa esta página aberta para ouvir os avisos com o app fechado.
+     Usa o mesmo login e a mesma conexão da tela do app. No celular não faz nada. -->
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,collection,query,where,orderBy,limit,updateDoc,onSnapshot,FieldPath} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+if(window.Tablet){
+  const cfg=await (await fetch('firebase-config.json',{cache:'no-store'})).json();
+  const app=initializeApp(cfg),auth=getAuth(app),fs=getFirestore(app);
+  let ouvindo=[];
+  const caiu=e=>{Tablet.falhou(String(e?.code||e));setTimeout(()=>location.reload(),15000)};
+  // includeMetadataChanges: avisa também quando a conexão volta sem novidade
+  const ouve=(qual,alvo,forma)=>ouvindo.push(onSnapshot(alvo,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)Tablet.recebe(qual,JSON.stringify(forma(s)))},caiu));
+  const lista=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+  window.visto=l=>l.forEach(v=>updateDoc(doc(fs,'avisos',v.id),new FieldPath(v.campo,v.nome),v.quando).catch(()=>{}));
+  onAuthStateChanged(auth,u=>{
+    ouvindo.forEach(f=>f());ouvindo=[];
+    if(!u){Tablet.semLogin();return}
+    ouve('falta',query(collection(fs,'avisos'),where('status','==','falta'),limit(300)),lista);
+    ouve('volta',query(collection(fs,'avisos'),orderBy('voltouEm','desc'),limit(60)),lista);
+    ouve('lembrete',doc(fs,'config/lembrete'),s=>({em:s.data()?.em||0}));
+    ouve('trocas',doc(fs,'config/trocas'),s=>s.data()?.l||[]);
+    ouve('fotos',query(collection(fs,'config/fotos/pessoas'),limit(60)),lista);
+  });
+}
+</script>

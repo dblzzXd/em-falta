@@ -16,6 +16,7 @@ import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.Query;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.text.Normalizer;
@@ -45,6 +46,7 @@ final class Banco {
     private Ouvinte ouvinte;
     /** para a tela "Testar avisos" */
     static long contato; // último contato com o servidor
+    static long contatoTela; // idem, pela página sem tela
     static String erro = "";
     private boolean teste;
 
@@ -91,11 +93,12 @@ final class Banco {
         FirebaseFirestore fs = FirebaseFirestore.getInstance();
         ouvindo.add(fs.collection("avisos").whereEqualTo("status", "falta").limit(300).addSnapshotListener((s, e) -> {
             if (e != null || s == null) { caiu(e); return; }
-            if (!s.getMetadata().isFromCache()) contato = System.currentTimeMillis();
+            if (!s.getMetadata().isFromCache()) contato = System.currentTimeMillis(); else if (contatoTela > 0) return;
             falta = mapa(s.getDocuments()); recalcula();
         }));
         ouvindo.add(fs.collection("avisos").orderBy("voltouEm", Query.Direction.DESCENDING).limit(60).addSnapshotListener((s, e) -> {
             if (e != null || s == null) { caiu(e); return; }
+            if (s.getMetadata().isFromCache() && contatoTela > 0) return;
             volta = mapa(s.getDocuments()); recalcula();
         }));
         ouvindo.add(fs.document("config/lembrete").addSnapshotListener(MetadataChanges.INCLUDE, (d, e) -> {
@@ -138,6 +141,44 @@ final class Banco {
         if (ouvinte != null) ouvinte.mudou();
     }
 
+    /** Dados vindos da página sem tela. Vale sempre o que chegou por último, por qualquer um dos dois caminhos. */
+    void recebe(String qual, String json) {
+        try {
+            if (qual.equals("falta") || qual.equals("volta")) {
+                Map<String, Map<String, Object>> m = new HashMap<>();
+                JSONArray l = new JSONArray(json);
+                for (int i = 0; i < l.length(); i++) m.put(l.getJSONObject(i).getString("id"), comoMapa(l.getJSONObject(i)));
+                if (qual.equals("falta")) falta = m; else volta = m;
+            } else if (qual.equals("lembrete")) {
+                lembrete = new JSONObject(json).optLong("em");
+            } else if (qual.equals("trocas")) {
+                trocas.clear();
+                JSONArray l = new JSONArray(json);
+                for (int i = 0; i < l.length(); i++) trocas.put(l.getJSONObject(i).optString("i"), l.getJSONObject(i).optString("t"));
+            } else if (qual.equals("fotos")) {
+                fotos.clear();
+                JSONArray l = new JSONArray(json);
+                for (int i = 0; i < l.length(); i++) { String f = l.getJSONObject(i).optString("f"); if (f.startsWith("data:image/")) fotos.put(l.getJSONObject(i).getString("id"), f); }
+            }
+            contato = contatoTela = System.currentTimeMillis();
+            erro = "";
+            recalcula();
+        } catch (JSONException e) {
+            Log.w("EmFalta", "recebe " + qual, e);
+            erro = "dados: " + e.getMessage();
+        }
+    }
+
+    private static Map<String, Object> comoMapa(JSONObject o) throws JSONException {
+        Map<String, Object> m = new HashMap<>();
+        for (java.util.Iterator<String> i = o.keys(); i.hasNext(); ) {
+            String k = i.next();
+            Object v = o.get(k);
+            if (v != JSONObject.NULL) m.put(k, v instanceof JSONObject ? comoMapa((JSONObject) v) : v);
+        }
+        return m;
+    }
+
     /** "Entendi": fecha neste tablet na hora e avisa o gerente que a pessoa viu. */
     void entendi() {
         Regras.Pendente p = atual;
@@ -147,12 +188,17 @@ final class Banco {
         Set<String> f = fechados();
         if (f.size() > 400) f.clear();
         boolean ehFalta = p.tipo.equals("falta");
+        JSONArray vistos = new JSONArray();
         for (Map<String, Object> a : p.avisos) {
             f.add(Regras.marca(p.tipo, a, lembrete));
             if (n == null) continue;
             long quando = Math.max(System.currentTimeMillis(), ehFalta ? lembrete : Regras.numero(a.get("voltouEm")));
-            FirebaseFirestore.getInstance().collection("avisos").document(String.valueOf(a.get("id")))
-                    .update(FieldPath.of(ehFalta ? "vistos" : "vistosVolta", n), quando)
+            try { vistos.put(new JSONObject().put("id", a.get("id")).put("campo", ehFalta ? "vistos" : "vistosVolta").put("nome", n).put("quando", quando)); } catch (JSONException e) { Log.w("EmFalta", "visto", e); }
+        }
+        if (vistos.length() > 0 && !Fora.visto(vistos)) for (int i = 0; i < vistos.length(); i++) {
+            JSONObject v = vistos.optJSONObject(i);
+            FirebaseFirestore.getInstance().collection("avisos").document(v.optString("id"))
+                    .update(FieldPath.of(v.optString("campo"), n), v.optLong("quando"))
                     .addOnFailureListener(e -> Log.w("EmFalta", "visto", e));
         }
         guarda.edit().putStringSet("fechados", f).apply();

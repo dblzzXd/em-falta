@@ -30,8 +30,8 @@ public class MainActivity extends Activity {
 
     private final class Ponte {
         /** A tela e a parte que trabalha com o app fechado têm logins separados: a página pergunta se o de fora está valendo. */
-        @JavascriptInterface public boolean ligado() { return Banco.pega() != null && Banco.pega().ativado(); }
-        @JavascriptInterface public void ativar(String email, String senha) { naTelaPrincipal(b -> b.ativa(email, senha)); }
+        @JavascriptInterface public boolean ligado() { return Fora.ligada() || (Banco.pega() != null && Banco.pega().ativado()); }
+        @JavascriptInterface public void ativar(String email, String senha) { naTelaPrincipal(b -> { b.ativa(email, senha); Fora.recomeca(); }); }
         @JavascriptInterface public void entrou(String nome) { runOnUiThread(() -> { dentro = true; naTelaPrincipal(b -> b.nome(nome)); }); }
         @JavascriptInterface public void saiu() { dentro = false; }
         @JavascriptInterface public void esqueceu() { naTelaPrincipal(b -> b.nome(null)); }

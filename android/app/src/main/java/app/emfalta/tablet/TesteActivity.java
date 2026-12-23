@@ -76,7 +76,7 @@ public class TesteActivity extends Activity {
                 + "\n2. Pode mostrar notificações: " + sim(PermissoesActivity.notifica(this))
                 + "\n3. Bateria sem restrição: " + sim(PermissoesActivity.bateria(this))
                 + "\n4. Trabalhando com o app fechado: " + (Servico.desde == 0 ? "NÃO" : "SIM, desde " + hora(Servico.desde))
-                + "\n5. Login dos avisos: " + sim(b != null && b.ativado())
+                + "\n5. Recebendo avisos: " + (Fora.ligada() ? "SIM" : b != null && b.ativado() ? "SIM, pelo caminho reserva" : "NÃO")
                 + "\n6. Último contato com o banco: " + hora(Banco.contato)
                 + "\n7. Garçom neste tablet: " + (b == null || b.nome() == null ? "ninguém" : b.nome())
                 + "\n8. Avisos esperando: " + (p == null ? 0 : p.avisos.size())
