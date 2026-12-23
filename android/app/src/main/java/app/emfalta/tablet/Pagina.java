@@ -34,6 +34,7 @@ final class Pagina {
         w.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return arquivos.shouldInterceptRequest(r.getUrl()); }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                android.util.Log.w("EmFalta", "pagina encerrada: " + arquivo + ", travou=" + d.didCrash());
                 if (sumiu == null) return false;
                 v.destroy();
                 sumiu.run();

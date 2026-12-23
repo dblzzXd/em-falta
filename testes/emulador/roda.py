@@ -104,7 +104,7 @@ pid=sh(f'pidof {P}').strip();sh(f'run-as {P} kill -9 {pid}');time.sleep(12);prin
 aviso('a5','Peixe');ok('6. o Android matou o app e ele voltou sozinho',espera_pop(60));time.sleep(3);foto('8-voltou');entendi()
 def textos():
     sh('uiautomator dump /sdcard/u.xml');return re.findall(r'text="([^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))
-if 'quebrado' in sys.argv:
+if 'longo' in sys.argv:
     casa();print('   7 minutos parado na tela inicial...',flush=True);time.sleep(420)
     aviso('a6','Arroz');t0=time.time();ok('6b. depois de 7 minutos parado',espera_pop(60));print('   demorou',round(time.time()-t0),'s');entendi()
     v=le('avisos/a6')['fields'].get('vistos',{});ok('    e grava quem viu','Ana' in json.dumps(v))
@@ -121,6 +121,9 @@ if sys.argv[-1]=='mostra':
     for n in ('3-inicial','9-diagnostico'):
         i=Image.open(S/f'{n}.png').convert('RGB');i.thumbnail((900,900));q=io.BytesIO();i.save(q,'JPEG',quality=55);b=base64.b64encode(q.getvalue()).decode()
         for k in range(0,len(b),3000):print(f'IMG {n} '+b[k:k+3000])
-print('--- registro');print('\n'.join(l for l in adb('logcat','-d').splitlines() if 'EmFalta' in l or 'CONSOLE' in l or 'AndroidRuntime' in l or ('Background activity' in l and P in l))[-6000:])
+quedas=[l for l in adb('logcat','-b','crash','-d').splitlines() if l.strip()];print('--- quedas');print('\n'.join(quedas)[:5000])
+print('\n'.join(l for l in adb('logcat','-d').splitlines() if 'pagina encerrada' in l or ('emfalta' in l and re.search('has died|Killing|Force stopping|ANR in|crash',l)))[:5000])
+ok('9. o app não caiu nenhuma vez',not any('app.emfalta' in l for l in quedas))
+print('--- registro');print('\n'.join(l for l in adb('logcat','-d').splitlines() if 'EmFalta' in l or 'AndroidRuntime' in l or ('Background activity' in l and P in l))[-6000:])
 print('--- servico');print(sh(f'dumpsys activity services {P}')[:1500])
 print('RESULTADO:','tudo certo' if not falhas else falhas);sys.exit(bool(falhas))

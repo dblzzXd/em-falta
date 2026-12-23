@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
 
     /** Com a internet falhando a página pode ficar parada no começo: se em 25 segundos não andou, abre de novo. */
     private final Runnable vigia = new Runnable() {
-        @Override public void run() { if (!pronta) { pagina.reload(); relogio.postDelayed(this, 25000); } }
+        @Override public void run() { if (!pronta && pagina != null) { pagina.reload(); relogio.postDelayed(this, 25000); } }
     };
 
     /** Verdadeiro quando a página está aberta com alguém dentro: aí ela mesma mostra o pop-up. */
@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         dentro = false;
         pronta = false;
         relogio.postDelayed(vigia, 25000);
-        pagina = Pagina.nova(this, new Ponte(), "index.html");
+        pagina = Pagina.nova(this, new Ponte(), "index.html", () -> { pagina = null; recreate(); });
         setContentView(pagina);
         Servico.liga(this);
         if (!PermissoesActivity.tudoCerto(this)) startActivity(new Intent(this, PermissoesActivity.class));
@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); naTela = true; Servico.liga(this); }
     @Override protected void onPause() { naTela = false; super.onPause(); }
-    @Override protected void onDestroy() { dentro = false; pronta = true; relogio.removeCallbacks(vigia); pagina.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { dentro = false; pronta = true; relogio.removeCallbacks(vigia); if (pagina != null) pagina.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { moveTaskToBack(true); } // voltar não fecha a sessão do garçom
 
     private final class Ponte {

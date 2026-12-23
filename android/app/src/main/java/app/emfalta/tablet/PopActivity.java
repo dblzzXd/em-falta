@@ -25,7 +25,7 @@ public class PopActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Banco.pega() == null || Banco.pega().pendente() == null) { finish(); return; }
-        pagina = Pagina.nova(this, new Ponte(), "pop.html");
+        pagina = Pagina.nova(this, new Ponte(), "pop.html", () -> { pagina = null; pronta = false; finish(); });
         pagina.setBackgroundColor(Color.TRANSPARENT);
         setContentView(pagina);
     }
@@ -39,7 +39,7 @@ public class PopActivity extends Activity {
         Banco b = Banco.pega();
         String d = b == null ? null : b.dados();
         if (d == null) { finish(); return; }
-        if (pronta) pagina.evaluateJavascript("mostra(" + d.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ")", null);
+        if (pronta && pagina != null) pagina.evaluateJavascript("mostra(" + d.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ")", null);
     }
 
     private final class Ponte {
