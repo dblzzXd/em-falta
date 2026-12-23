@@ -30,9 +30,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/atalhos" />
         </activity>
 
         <activity android:name=".PermissoesActivity" android:exported="false" />
+        <activity android:name=".TesteActivity" android:exported="false" android:taskAffinity="app.emfalta.tablet.teste" />
 
         <!-- o pop-up que aparece por cima dos outros apps -->
         <activity

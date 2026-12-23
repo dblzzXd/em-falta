@@ -94,6 +94,21 @@ entendi()
 ok('5. a tela pede a senha quando a parte de fora está sem login',pede=='pede')
 pid=sh(f'pidof {P}').strip();sh(f'run-as {P} kill -9 {pid}');time.sleep(12);print('   processo antes e depois:',pid,sh(f'pidof {P}').strip())
 aviso('a5','Peixe');ok('6. o Android matou o app e ele voltou sozinho',espera_pop(60));time.sleep(3);foto('8-voltou');entendi()
+def textos():
+    sh('uiautomator dump /sdcard/u.xml');return re.findall(r'text="([^"]+)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))
+adb('root');time.sleep(4);adb('wait-for-device');sh(f'am start -n {P}/.TesteActivity');time.sleep(5)
+x=textos();diag=next((a[0] for a in x if 'Login dos avisos' in a[0]),'');print('   diagnóstico:',diag.replace('&#10;',' | '));foto('9-diagnostico')
+ok('7. a tela de teste mostra tudo certo',diag.count('SIM')==5 and 'contato com o banco: nunca' not in diag)
+bt=next((a for a in x if 'pop-up de teste' in a[0]),None)
+if bt:sh('input tap %d %d'%((int(bt[1])+int(bt[3]))//2,(int(bt[2])+int(bt[4]))//2))
+time.sleep(4);ok('   foi para a tela inicial',P not in topo());ok('8. pop-up de teste na tela inicial',espera_pop(20));time.sleep(3);foto('10-teste');entendi();time.sleep(2)
+ok('   Entendi fecha o teste','PopActivity' not in topo());ok('   o teste não grava nada no banco','avisos/teste' not in json.dumps(http('GET',FS+'avisos')))
+import base64,io
+from PIL import Image
+if sys.argv[-1]=='mostra':
+    for n in ('3-inicial','9-diagnostico'):
+        i=Image.open(S/f'{n}.png').convert('RGB');i.thumbnail((900,900));q=io.BytesIO();i.save(q,'JPEG',quality=55);b=base64.b64encode(q.getvalue()).decode()
+        for k in range(0,len(b),3000):print(f'IMG {n} '+b[k:k+3000])
 print('--- registro');print('\n'.join(l for l in adb('logcat','-d').splitlines() if 'EmFalta' in l or 'AndroidRuntime' in l or ('Background activity' in l and P in l))[-6000:])
 print('--- servico');print(sh(f'dumpsys activity services {P}')[:1500])
 print('RESULTADO:','tudo certo' if not falhas else falhas);sys.exit(bool(falhas))

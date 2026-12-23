@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="testar" android:enabled="true" android:icon="@drawable/aviso_peq" android:shortcutShortLabel="@string/testar">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.emfalta.tablet" android:targetClass="app.emfalta.tablet.TesteActivity" />
+    </shortcut>
+</shortcuts>

@@ -29,6 +29,8 @@ public class Servico extends Service {
     private final Handler relogio = new Handler(Looper.getMainLooper());
     private Set<String> mostrados = new HashSet<>();
     private int repete, semLogin;
+    static long desde, tentou; // para a tela "Testar avisos"
+    static String como = "nenhuma ainda";
 
     /** De 15 em 15 minutos o Android confere se o serviço continua vivo. */
     private static void vigia(Context c) {
@@ -42,6 +44,7 @@ public class Servico extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        desde = System.currentTimeMillis();
         PendingIntent abre = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, Aplicativo.CANAL_LIGADO).setSmallIcon(R.drawable.aviso_peq)
                 .setContentTitle("Em falta está ligado").setContentText("Os avisos aparecem por cima dos outros apps.").setContentIntent(abre).setOngoing(true).build();
@@ -57,6 +60,7 @@ public class Servico extends Service {
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public void onDestroy() {
+        desde = 0;
         relogio.removeCallbacksAndMessages(null);
         if (Banco.pega() != null) Banco.pega().aoMudar(null);
         super.onDestroy();
@@ -93,7 +97,7 @@ public class Servico extends Service {
             return;
         }
         Set<String> agora = new HashSet<>();
-        for (Map<String, Object> a : p.avisos) agora.add(p.tipo + a.get("id") + a.get("rev") + a.get("em"));
+        for (Map<String, Object> a : p.avisos) agora.add(p.tipo + a.get("id") + a.get("rev") + ("teste".equals(a.get("id")) ? "" : a.get("em")));
         boolean novo = !mostrados.containsAll(agora);
         mostrados = agora;
         if (novo) repete = VEZES;
@@ -107,9 +111,15 @@ public class Servico extends Service {
         Intent i = new Intent(this, PopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         if (Settings.canDrawOverlays(this)) {
             // o Android pode segurar a janela sem dar erro: se em 2 segundos ela não abriu, vai como notificação
-            try { startActivity(i); relogio.postDelayed(() -> { if (!PopActivity.naTela() && !MainActivity.cuida()) notifica(i); }, 2000); return; }
-            catch (Exception e) { Log.w("EmFalta", "pop", e); }
+            try {
+                tentou = System.currentTimeMillis(); como = "pedi para abrir";
+                startActivity(i);
+                relogio.postDelayed(() -> { boolean abriu = PopActivity.naTela(); como = abriu ? "abriu" : "o tablet não deixou abrir"; if (!abriu && !MainActivity.cuida()) notifica(i); }, 2000);
+                return;
+            }
+            catch (Exception e) { Log.w("EmFalta", "pop", e); como = "deu erro: " + e.getMessage(); }
         }
+        else { tentou = System.currentTimeMillis(); como = "sem permissão, foi como notificação"; }
         notifica(i);
     }
 

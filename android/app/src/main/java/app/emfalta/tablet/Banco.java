@@ -12,6 +12,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.Query;
 
 import org.json.JSONArray;
@@ -42,6 +43,10 @@ final class Banco {
     private long lembrete;
     private Regras.Pendente atual;
     private Ouvinte ouvinte;
+    /** para a tela "Testar avisos" */
+    static long contato; // último contato com o servidor
+    static String erro = "";
+    private boolean teste;
 
     private Banco(Context c) {
         guarda = c.getSharedPreferences("tablet", Context.MODE_PRIVATE);
@@ -54,6 +59,9 @@ final class Banco {
     void nome(String n) { guarda.edit().putString("nome", n).apply(); recalcula(); }
     Regras.Pendente pendente() { return atual; }
 
+    /** Um aviso de mentira, só neste tablet: não grava nada no banco. */
+    void testa() { teste = true; recalcula(); }
+
     private int vez;
     /** Entra na conta dos tablets e insiste de 10 em 10 segundos até conseguir, mesmo se a rede travar sem responder. */
     void ativa(String email, String senha) { entra(email, senha, ++vez); }
@@ -61,6 +69,7 @@ final class Banco {
     private void entra(String email, String senha, int v) {
         FirebaseAuth.getInstance().signInWithEmailAndPassword(email, senha).addOnFailureListener(e -> {
             Log.w("EmFalta", "ativar", e);
+            erro = "login: " + e.getMessage();
             if (e instanceof FirebaseAuthInvalidCredentialsException && v == vez) vez++; // senha errada: não insiste
         });
         relogio.postDelayed(() -> { if (v == vez && !ativado()) entra(email, senha, v); }, 10000);
@@ -71,6 +80,7 @@ final class Banco {
     /** Se uma escuta cai (sem permissão, por exemplo), recomeça todas em 15 segundos. */
     private void caiu(Exception e) {
         Log.w("EmFalta", "escuta", e);
+        erro = "banco: " + (e == null ? "sem resposta" : e.getMessage());
         relogio.removeCallbacks(religa);
         relogio.postDelayed(religa, 15000);
     }
@@ -81,14 +91,16 @@ final class Banco {
         FirebaseFirestore fs = FirebaseFirestore.getInstance();
         ouvindo.add(fs.collection("avisos").whereEqualTo("status", "falta").limit(300).addSnapshotListener((s, e) -> {
             if (e != null || s == null) { caiu(e); return; }
+            if (!s.getMetadata().isFromCache()) contato = System.currentTimeMillis();
             falta = mapa(s.getDocuments()); recalcula();
         }));
         ouvindo.add(fs.collection("avisos").orderBy("voltouEm", Query.Direction.DESCENDING).limit(60).addSnapshotListener((s, e) -> {
             if (e != null || s == null) { caiu(e); return; }
             volta = mapa(s.getDocuments()); recalcula();
         }));
-        ouvindo.add(fs.document("config/lembrete").addSnapshotListener((d, e) -> {
+        ouvindo.add(fs.document("config/lembrete").addSnapshotListener(MetadataChanges.INCLUDE, (d, e) -> {
             if (e != null || d == null) { caiu(e); return; }
+            if (!d.getMetadata().isFromCache()) { contato = System.currentTimeMillis(); erro = ""; }
             lembrete = Regras.numero(d.get("em")); recalcula();
         }));
         ouvindo.add(fs.document("config/trocas").addSnapshotListener((d, e) -> {
@@ -118,6 +130,11 @@ final class Banco {
         Map<String, Map<String, Object>> todos = new HashMap<>(volta);
         todos.putAll(falta);
         atual = Regras.pendente(new ArrayList<>(todos.values()), nome(), lembrete, fechados(), System.currentTimeMillis());
+        if (teste) {
+            Map<String, Object> a = new HashMap<>();
+            a.put("id", "teste"); a.put("item", "TESTE"); a.put("quem", nome() == null ? "Teste" : nome()); a.put("em", System.currentTimeMillis()); a.put("status", "falta");
+            atual = new Regras.Pendente("falta", new ArrayList<>(java.util.Collections.singletonList(a)));
+        }
         if (ouvinte != null) ouvinte.mudou();
     }
 
@@ -125,6 +142,7 @@ final class Banco {
     void entendi() {
         Regras.Pendente p = atual;
         if (p == null) return;
+        if (teste) { teste = false; recalcula(); return; }
         String n = nome();
         Set<String> f = fechados();
         if (f.size() > 400) f.clear();
