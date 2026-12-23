@@ -1,5 +1,6 @@
 package app.emfalta.tablet;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -11,6 +12,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -20,13 +22,19 @@ import java.util.Set;
 
 /** Fica ligado o tempo todo. Quando chega um aviso, abre o pop-up por cima do que estiver na tela. */
 public class Servico extends Service {
-    private static final int LIGADO = 1, AVISO = 2;
+    private static final int LIGADO = 1, AVISO = 2, ATIVAR = 3;
     private static final long INTERVALO = 15000;
     private static final int VEZES = 40; // insiste por 10 minutos, de 15 em 15 segundos, até tocarem em Entendi
 
     private final Handler relogio = new Handler(Looper.getMainLooper());
     private Set<String> mostrados = new HashSet<>();
-    private int repete;
+    private int repete, semLogin;
+
+    /** De 15 em 15 minutos o Android confere se o serviço continua vivo. */
+    private static void vigia(Context c) {
+        PendingIntent pi = PendingIntent.getBroadcast(c, 2, new Intent(c, LigouReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 15 * 60 * 1000, pi);
+    }
 
     static void liga(Context c) {
         try { c.startForegroundService(new Intent(c, Servico.class)); } catch (Exception e) { Log.w("EmFalta", "servico", e); }
@@ -44,7 +52,8 @@ public class Servico extends Service {
         relogio.postDelayed(tique, INTERVALO);
     }
 
-    @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
+    @Override public int onStartCommand(Intent i, int f, int id) { vigia(this); return START_STICKY; }
+    @Override public void onTaskRemoved(Intent i) { liga(this); } // fecharam o app na lista de recentes: o aviso continua
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public void onDestroy() {
@@ -57,10 +66,21 @@ public class Servico extends Service {
         @Override public void run() {
             relogio.postDelayed(this, INTERVALO);
             Banco b = Banco.pega();
+            cobraAtivacao(b);
             // se alguém saiu do pop-up sem tocar em Entendi, ele volta
             if (b != null && b.pendente() != null && repete > 0 && !MainActivity.cuida()) { repete--; mostra(b.pendente().tipo.equals("falta")); }
         }
     };
+
+    /** Sem login a parte de fora fica muda: avisa no tablet em vez de falhar calada. */
+    private void cobraAtivacao(Banco b) {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (b == null || b.ativado()) { semLogin = 0; nm.cancel(ATIVAR); return; }
+        if (++semLogin != 4) return; // um minuto sem login
+        PendingIntent pi = PendingIntent.getActivity(this, 3, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        nm.notify(ATIVAR, new Notification.Builder(this, Aplicativo.CANAL_AVISO).setSmallIcon(R.drawable.aviso_peq)
+                .setContentTitle("Os avisos estão desligados neste tablet").setContentText("Toque aqui e digite a senha dos tablets.").setContentIntent(pi).build());
+    }
 
     private void confere() {
         Banco b = Banco.pega();
@@ -86,9 +106,16 @@ public class Servico extends Service {
         if (PopActivity.atualiza()) return;
         Intent i = new Intent(this, PopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         if (Settings.canDrawOverlays(this)) {
-            try { startActivity(i); return; } catch (Exception e) { Log.w("EmFalta", "pop", e); }
+            // o Android pode segurar a janela sem dar erro: se em 2 segundos ela não abriu, vai como notificação
+            try { startActivity(i); relogio.postDelayed(() -> { if (!PopActivity.naTela() && !MainActivity.cuida()) notifica(i); }, 2000); return; }
+            catch (Exception e) { Log.w("EmFalta", "pop", e); }
         }
-        // sem a permissão "aparecer sobre outros apps", cai numa notificação comum
+        notifica(i);
+    }
+
+    /** Sem a permissão "aparecer sobre outros apps", ou se a janela não abriu, cai numa notificação comum. */
+    private void notifica(Intent i) {
+        if (Banco.pega() == null || Banco.pega().pendente() == null) return;
         PendingIntent pi = PendingIntent.getActivity(this, 1, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Regras.Pendente p = Banco.pega().pendente();
         StringBuilder itens = new StringBuilder();

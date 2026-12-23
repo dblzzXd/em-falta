@@ -19,6 +19,7 @@ public class PopActivity extends Activity {
         aberta.desenha();
         return true;
     }
+    static boolean naTela() { return aberta != null; }
     static void fecha() { if (aberta != null) aberta.finish(); }
 
     @Override protected void onCreate(Bundle b) {

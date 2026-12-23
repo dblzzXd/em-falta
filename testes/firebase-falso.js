@@ -5,7 +5,7 @@ ch.onmessage=()=>{avisa();setTimeout(avisa,80)};
 const SENHAS={'tablet@example.com':'tablet123','admin@example.com':'gerente123'};
 // a página carrega este arquivo três vezes (app, auth, firestore): o login fica num lugar comum
 const CH='eu-'+new URLSearchParams(location.search).get('ap'),quem=()=>JSON.parse(localStorage.getItem(CH)||'null'),donos=[];
-export const initializeApp=()=>({}),getAuth=()=>({}),getFirestore=()=>({});
+export const initializeApp=()=>({}),getAuth=()=>({get currentUser(){return quem()}}),getFirestore=()=>({});
 export const onAuthStateChanged=(a,f)=>{donos.push(f);setTimeout(()=>f(quem()))};
 export const signInWithEmailAndPassword=async(a,e,s)=>{await espera();if(SENHAS[e]!==s)throw{code:'auth/invalid-credential'};localStorage.setItem(CH,JSON.stringify({email:e}));donos.forEach(f=>f(quem()))};
 const ger=()=>quem()?.email==='admin@example.com',eq=()=>ger()||quem()?.email==='tablet@example.com';

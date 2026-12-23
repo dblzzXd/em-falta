@@ -118,6 +118,13 @@ with sync_playwright() as pw:
     G.click('[aria-label="Mudar a senha de Hugo"]');G.fill('#senhaPin','4821');G.click('#formSenha .sun');G.wait_for_timeout(300);H.click('#sair');H.click('#nomes >> text=Hugo')
     for d in '1234':H.click(f'#teclas >> text="{d}"')
     H.wait_for_timeout(300);ok('senha trocada pelo gerente vale na hora',H.is_hidden('#app') and 'errada' in H.inner_text('#codMsg'));ok('Sair avisa o Android',"esqueceu,saiu" in H.evaluate('Tablet.x.join()'));c.close()
+    # a tela está ativada, mas a parte que mostra o pop-up fora do app perdeu o login
+    c=mundo(True,'dark',{**base()});F=c.new_page();F.add_init_script("window.LIGA=1;window.Tablet={f:sessionStorage.fora==='1',ligado(){return this.f},ativar(){if(window.LIGA){this.f=true;sessionStorage.fora='1'}},entrou(){},saiu(){},esqueceu(){},tocar(){}}")
+    F.goto('https://app.test/?ap=77');F.fill('#ativa input','tablet123');F.click('#ativa .sun');F.wait_for_selector('#nomes button');ok('ativar liga a tela e a parte de fora',F.locator('#ativa').count()==0)
+    F.reload();F.wait_for_selector('#nomes button');F.wait_for_timeout(300);ok('tablet ligado não pede a senha de novo',F.locator('#ativa').count()==0)
+    F.evaluate("sessionStorage.fora='0'");F.reload();F.wait_for_selector('#ativa');ok('parte de fora sem login: o app pede a senha em vez de ficar mudo','Falta ligar os avisos' in F.inner_text('#ativa'))
+    F.evaluate('window.LIGA=0');F.fill('#ativa input','tablet123');F.click('#ativa .sun');F.wait_for_selector('#ativa .line',timeout=25000);ok('se não ligar, avisa na tela','não ligaram' in F.inner_text('#ativa'))
+    F.evaluate('window.LIGA=1');F.click('#ativa .sun');F.wait_for_selector('#ativa',state='detached');ok('tentar de novo funciona',True);c.close()
     # ---------- 3. o pop-up por cima dos outros apps ----------
     print('--- pop-up do Android')
     for tam in ((600,960),(960,600),(800,1280)):
