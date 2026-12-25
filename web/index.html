@@ -489,7 +489,7 @@ $('aindaNao').onclick=async()=>{const l=checaAtual.flat(),t=Date.now();adiado=t+
 /* ---------- gestão do admin ---------- */
 function gestao(){
   if(!eu?.admin)return;
-  $('equipe').replaceChildren(...equipe.map(n=>el('li',{},el('button',{className:'daFoto',ariaLabel:'Foto de '+n,onclick:()=>abreFoto(n)},rosto(n)),el('span',{},n,el('small',{textContent:senhas.has(chave(n))?'Senha própria':'Senha 1234'}),...(ehBar(n)?[el('small',{textContent:'Também diz o que voltou'})]:[]),
+  $('equipe').replaceChildren(...equipe.map(n=>el('li',{},el('button',{className:'daFoto',ariaLabel:'Foto de '+n,onclick:()=>abreFoto(n)},rosto(n)),el('span',{},n,el('small',{textContent:senhas.has(chave(n))?'Senha própria':'Senha 1234'}),...(ehBar(n)?[el('small',{textContent:'Também diz o que voltou'})]:[])),
     el('button',{className:'line',textContent:'Senha',ariaLabel:'Mudar a senha de '+n,onclick:()=>abreSenha(n)}),
     el('button',{className:'line',textContent:'Tirar',ariaLabel:'Tirar '+n,onclick:()=>{const antes=equipe;salvaEquipe(equipe.filter(x=>x!==n)).then(ok=>ok&&diga(n+' saiu da equipe.',()=>salvaEquipe(antes)))}}))));
   $('mudos').replaceChildren(...equipe.map(n=>el('button',{textContent:n+(mudo(n)?': silenciado':''),ariaPressed:String(!!mudo(n)),onclick:()=>{const antes=mudos,m=mudo(n);

@@ -79,7 +79,7 @@ $('lembrar')"""),
  # quem disse que voltou
  ("update({status:'voltou',voltouEm:t,","update({status:'voltou',voltouEm:t,voltouPor:eu.nome,"),
  ("'. Voltou '+hora(a.voltouEm)+'.'","'. Voltou '+hora(a.voltouEm)+(a.voltouPor&&a.voltouPor!==ADMIN?', por '+a.voltouPor:'')+'.'"),
- ("'Senha própria':'Senha 1234'})","'Senha própria':'Senha 1234'}),...(ehBar(n)?[el('small',{textContent:'Também diz o que voltou'})]:[]"),
+ ("'Senha própria':'Senha 1234'})","'Senha própria':'Senha 1234'}),...(ehBar(n)?[el('small',{textContent:'Também diz o que voltou'})]:[])"),
  # item que acabou de novo não pode aparecer como "Pode vender de novo" (a mesma regra está em Regras.java)
  ("  const v=avisos.filter(a=>a.status==='voltou'&&","  const fora=new Set(emFalta().map(a=>chave(a.item))),v=avisos.filter(a=>a.status==='voltou'&&!fora.has(chave(a.item))&&"),
 ]

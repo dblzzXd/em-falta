@@ -156,7 +156,7 @@ with sync_playwright() as pw:
     G.click('#adminEntrar');G.fill('#senhaAdm','abcd');G.fill('#senhaAdm2','abcd');G.click('#entrarAdm');G.wait_for_selector('#app:not([hidden])')
     pin(H,'Hugo');pin(S,'Simão');pin(B,'Bar');B.evaluate('Tablet.x=[]');S.evaluate('Tablet.x=[]')
     for quem in ('Simão','Bar','Ana'):G.click(f'#mudos >> text=/^{quem}$/')
-    ok('na linha do Bar os textos não se cobrem',G.evaluate("(()=>{const l=[...document.querySelectorAll('#equipe li')].find(l=>l.innerText.startsWith('Bar')),s=[...l.querySelectorAll('small')].map(x=>x.getBoundingClientRect());return s.length==2&&s[0].bottom<=s[1].top+1&&s[1].right<=l.querySelector('.line').getBoundingClientRect().left})()"))
+    ok('na linha do Bar os textos não se cobrem',G.evaluate("(()=>{const l=document.querySelector('[aria-label=\"Foto de Bar\"]').closest('li'),s=[...l.querySelectorAll('small')].map(x=>x.getBoundingClientRect());return s.length==2&&s[0].bottom<=s[1].top+1&&s[1].right<=l.querySelector('.line').getBoundingClientRect().left})()"))
     G.wait_for_timeout(300);ok('três toques seguidos silenciam os três',G.locator('#mudos [aria-pressed=true]').all_inner_texts()==['Bar: silenciado','Ana: silenciado','Simão: silenciado'])
     if len(sys.argv)>1:
         G.wait_for_selector('#aviso',state='hidden',timeout=15000);G.locator('#silencio').scroll_into_view_if_needed();G.wait_for_timeout(300);G.screenshot(path=str(pathlib.Path(sys.argv[1])/'silenciar.png'))
