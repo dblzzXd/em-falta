@@ -81,10 +81,10 @@ adb('logcat','-c')
 if 'normal' in sys.argv:
     tempos=[]
     for n in range(8): # instalado agora, primeira abertura: a tela da senha tem de aparecer
-        sh(f'pm clear {P}');sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS');sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow');t0=time.time();abre()
+        sh(f'pm clear {P}');time.sleep(3);sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS');sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow');t0=time.time();abre()
         v=js('index.html',"document.querySelector('#ativa input')?1:0",90);tempos.append(round(time.time()-t0) if v else None)
     ok('0. primeira abertura, 8 vezes, segundos: '+str(tempos),None not in tempos)
-    sh(f'pm clear {P}');sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS');sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow')
+    sh(f'pm clear {P}');time.sleep(3);sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS');sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow')
 abre();time.sleep(6);foto('1-abriu')
 ativa();garcom('Ana');foto('2-dentro');time.sleep(5)
 casa();aviso('a1','Lagostim');ok('1. pop-up na tela inicial',espera_pop());time.sleep(3);foto('3-inicial')
