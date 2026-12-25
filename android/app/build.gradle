@@ -5,6 +5,7 @@ def chave = file("chave.p12") // criada pelo GitHub a partir do segredo CHAVE_AP
 android {
     namespace "app.emfalta.tablet"
     compileSdk 35
+    buildFeatures { buildConfig true }
     defaultConfig {
         applicationId "app.emfalta.tablet"
         minSdk 26

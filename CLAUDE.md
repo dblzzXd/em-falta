@@ -17,6 +17,8 @@ Aplicativo de restaurante: o garçom avisa o que acabou e todos os tablets receb
 - Mudou a regra de quem recebe pop-up? Ela existe em dois lugares: `popup()` na página e `Regras.java`. Mude os dois e rode `testes/RegrasTeste.java`.
 - Mexeu em `android/` ou `web/fora.html`? Envie para um ramo `teste-*`: o GitHub usa o app num Android simulado, com banco de mentira. Nunca teste contra o Firebase de verdade.
 - O APK aceita duas contas na primeira abertura: a dos tablets e, em "Sou o gerente", a do gerente (`Banco.gerente`). No aparelho do gerente, "Sair" silencia os avisos.
+- Silenciar tablets: `config/equipe.mudos=[{n,t}]`. Existe em dois lugares: `calado()` na página e `Banco.silenciado()`. Entrar com a senha desfaz o silêncio naquele tablet, menos no Bar.
+- Aviso de versão nova: o GitHub grava `versao.json` no site depois que o APK está no ar; a tela de entrada compara com `Tablet.versao()`.
 - Acesso do bar: quem se chama "Bar" na equipe (ou tem a palavra "bar" no nome) é um garçom com os botões "Voltou" e "Não voltou". Só a tela separa os dois; no Firestore é a mesma conta dos tablets.
 - Dois acessos no Firebase: `tablet@example.com` (lança e marca visto) e `admin@example.com` (tudo). Os e-mails estão em `web/firebase.js` e em `firestore.rules`. Quem protege os dados são as regras do Firestore; a senha de 4 números é só a trava do dia a dia.
 - O repositório é público: nunca coloque aqui nomes, fotos, senhas, `dados-iniciais.json` nem a chave do app. O conteúdo de `web/firebase-config.json` pode ficar público, é assim que o Firebase funciona.

@@ -108,6 +108,14 @@ if 'longo' in sys.argv:
     casa();print('   7 minutos parado na tela inicial...',flush=True);time.sleep(420)
     aviso('a6','Arroz');t0=time.time();ok('6b. depois de 7 minutos parado',espera_pop(60));print('   demorou',round(time.time()-t0),'s');entendi()
     v=le('avisos/a6')['fields'].get('vistos',{});ok('    e grava quem viu','Ana' in json.dumps(v))
+# ---------- silenciar ----------
+def silencia(*n):http('PATCH',FS+'config/equipe',{'fields':{'nomes':val(['Ana','Bia']),'mudos':val([{'n':x,'t':int(time.time()*1000)} for x in n])}});time.sleep(5)
+casa();silencia('Ana');aviso('m1','Sururu');ok('S1. silenciado: nada aparece na tela inicial',not espera_pop(20))
+sh(f'am force-stop {P}');abre();time.sleep(10);casa();ok('S2. continua silenciado depois de reabrir o app',not espera_pop(20))
+silencia();ok('S3. religado: aparece o que perdeu',espera_pop());entendi()
+silencia('Bia');aviso('m2','Caranguejo');ok('S4. silenciar outra pessoa não cala este tablet',espera_pop());entendi()
+silencia('Ana');sh(f'am force-stop {P}');abre();garcom('Ana');time.sleep(2);casa();aviso('m3','Ostra');ok('S5. entrou com a senha: volta a receber sozinho',espera_pop());entendi();silencia()
+grava('config/equipe',{'nomes':['Ana','Bia']})
 # ---------- o aparelho do gerente: mesma instalação, outra conta ----------
 grava('config/senhas',{'l':[]})
 sh(f'pm clear {P}');time.sleep(3);sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS');sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow');abre()

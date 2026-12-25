@@ -20,6 +20,7 @@ if(window.Tablet){
     ouve('falta',query(collection(fs,'avisos'),where('status','==','falta'),limit(300)),lista);
     ouve('volta',query(collection(fs,'avisos'),orderBy('voltouEm','desc'),limit(60)),lista);
     ouve('lembrete',doc(fs,'config/lembrete'),s=>({em:s.data()?.em||0}));
+    ouve('equipe',doc(fs,'config/equipe'),s=>({mudos:s.data()?.mudos||[]}));
     ouve('trocas',doc(fs,'config/trocas'),s=>s.data()?.l||[]);
     ouve('fotos',query(collection(fs,'config/fotos/pessoas'),limit(60)),lista);
   });

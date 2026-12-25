@@ -29,7 +29,8 @@ const doc=p=>({set:async d=>{const o=rd();o[p]=d;wr(o)},update:async d=>{const o
 const db={doc,collection:c=>({where(a,b,v){this.w=[a,v];return this},orderBy(a){this.o=a;return this},limit(){return this},onSnapshot(f){const q=this;s(()=>{const o=rd();f({docs:Object.keys(o).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>o[k]})).filter(d=>!q.w||d.data()[q.w[0]]===q.w[1]).sort((a,b)=>q.o?b.data()[q.o]-a.data()[q.o]:0),metadata:{fromCache:false}})})}})};
 window.claude={use:async n=>n=='db'?db:n=='user'?{isOwner:async()=>dono}:null}}</script>'''
 PONTE='window.Tablet={x:[],ativar(e){this.x.push("ativar "+e)},entrou(n){this.x.push("entrou "+n)},saiu(){this.x.push("saiu")},esqueceu(){this.x.push("esqueceu")},tocar(){this.x.push("tocar")},entendi(){this.x.push("entendi")},pronto(){}};'
-CALMA='*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
+# a parte Silenciar tablets é nova, não existe no original: fica fora só da comparação de telas
+CALMA='#silencio{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
 with sync_playwright() as pw:
     b=pw.chromium.launch();erros=[]
     def mundo(novo,tema,dados):
@@ -144,6 +145,41 @@ with sync_playwright() as pw:
     ok('no tablet em pé e deitado, nenhum botão cobre os nomes '+str(ruim or ''),not ruim);q.set_viewport_size({'width':800,'height':1280})
     q.add_init_script("sessionStorage.x=1");q.reload();q.wait_for_selector('#adminEntrar:not([hidden])');ok('ao reabrir, continua na conta do gerente',q.locator('#ativa').count()==0);c.close()
     c=mundo(True,'dark',base());q=c.new_page();q.add_init_script(PONTE);q.goto('https://app.test/?ap=51');q.click('#mudaConta');q.click('#mudaConta');ok('dá para voltar para a senha dos tablets','Digite a senha dos tablets' in q.inner_text('#ativa'));c.close()
+    # ---------- silenciar tablets ----------
+    print('--- silenciar tablets')
+    d=base();d['config/equipe']={'nomes':['Bar',*NOMES]};c=mundo(True,'dark',d)
+    def ap(gerente,i):
+        q=c.new_page();q.set_viewport_size({'width':390,'height':844} if gerente else {'width':600,'height':960});q.on('pageerror',lambda e:erros.append(str(e)))
+        if not gerente:q.add_init_script(PONTE.replace('pronto(){}','pronto(){},ouvir(t){this.x.push("ouvir "+t)}'))
+        q.goto('https://app.test/?ap=mudo%d'%i);q.fill('#ativa input','gerente123' if gerente else 'tablet123');q.click('#ativa .sun');q.wait_for_selector('#nomes button');q.wait_for_timeout(300);return q
+    G,H,S,B=ap(True,1),ap(False,2),ap(False,3),ap(False,4)
+    G.click('#adminEntrar');G.fill('#senhaAdm','abcd');G.fill('#senhaAdm2','abcd');G.click('#entrarAdm');G.wait_for_selector('#app:not([hidden])')
+    pin(H,'Hugo');pin(S,'Simão');pin(B,'Bar');B.evaluate('Tablet.x=[]');S.evaluate('Tablet.x=[]')
+    for n in ('Simão','Bar','Ana'):G.click(f'#mudos >> text=/^{n}$/')
+    G.wait_for_timeout(300);ok('três toques seguidos silenciam os três',G.locator('#mudos [aria-pressed=true]').all_inner_texts()==['Bar: silenciado','Ana: silenciado','Simão: silenciado'])
+    if len(sys.argv)>1:
+        G.wait_for_selector('#aviso',state='hidden',timeout=15000);G.locator('#silencio').scroll_into_view_if_needed();G.wait_for_timeout(300);G.screenshot(path=str(pathlib.Path(sys.argv[1])/'silenciar.png'))
+    ok('o tablet silenciado mostra que está silenciado','Silenciado' in S.evaluate("getComputedStyle(document.querySelector('#vivo'),'::after').content") and H.evaluate("getComputedStyle(document.querySelector('#vivo'),'::after').content")=='none')
+    H.click('#atalhos >> text=ÁGUA DE COCO');H.click('#avisar');G.wait_for_selector('#pop[open]');G.click('#popOk');S.wait_for_selector('#lista >> text=ÁGUA DE COCO');S.wait_for_timeout(500)
+    ok('silenciado não recebe pop-up nem som, mas vê a lista',S.is_hidden('#pop') and B.is_hidden('#pop') and 'tocar' not in S.evaluate('Tablet.x.join()') and 'tocar' not in B.evaluate('Tablet.x.join()'))
+    ok('silenciado não conta como quem falta ver','Simão' not in G.inner_text('#lista') and 'Viram 0 de 5' in G.inner_text('#lista'))
+    G.click('#mudos >> text=Simão');S.wait_for_selector('#pop[open]');ok('ao religar, recebe o que perdeu','ÁGUA DE COCO' in S.inner_text('#pop').upper());S.click('#popOk');G.wait_for_timeout(300);ok('e volta a contar','Viram 1 de 6' in G.inner_text('#lista'))
+    G.click('#mudos >> text=Simão');G.wait_for_timeout(300);S.click('#sair');pin(S,'Simão');ok('quem chega e entra com a senha volta a receber',S.evaluate("Tablet.x.filter(x=>x.startsWith('ouvir ')).at(-1)")!='ouvir 0' and 'mudo' not in S.get_attribute('#app','class').split())
+    if S.is_visible('#pop'):S.click('#popOk')
+    H.click('#atalhos >> text=COCA ZERO KS');H.click('#avisar');S.wait_for_selector('#pop[open]');ok('e recebe o próximo aviso',True)
+    B.click('#sair');pin(B,'Bar');B.wait_for_timeout(400);ok('o bar continua sem barulho mesmo entrando de novo',B.is_hidden('#pop') and 'tocar' not in B.evaluate('Tablet.x.join()') and B.evaluate("Tablet.x.filter(x=>x.startsWith('ouvir ')).at(-1)")=='ouvir 0')
+    if G.is_visible('#pop'):G.click('#popOk')
+    G.fill('#novoNome','Eric');G.click('#formNome button');G.wait_for_timeout(300);ok('incluir alguém não religa ninguém',G.locator('#mudos [aria-pressed=true]').count()==3)
+    G.click('[aria-label="Tirar Ana"]');G.wait_for_timeout(300);ok('tirar da equipe tira do silêncio',G.locator('#mudos [aria-pressed=true]').count()==2);c.close()
+    # ---------- aviso de versão nova ----------
+    for v,mostra in ((7,True),(6,False)):
+        c=mundo(True,'dark',base());c.route('**/versao.json',lambda r,v=v:r.fulfill(body='{"versao":%d}'%v,content_type='application/json',headers={'access-control-allow-origin':'*'}))
+        q=c.new_page();q.set_viewport_size({'width':600,'height':960});q.add_init_script(PONTE.replace('pronto(){}','pronto(){},versao(){return 6},atualizar(){this.x.push("atualizar")}'));q.goto('https://app.test/?ap=60');q.fill('#ativa input','tablet123');q.click('#ativa .sun');q.wait_for_selector('#nomes button');q.wait_for_timeout(500)
+        ok('versão nova: aparece o aviso' if mostra else 'versão igual: não aparece',q.is_visible('#versao')==mostra)
+        if mostra:
+            if len(sys.argv)>1:q.wait_for_timeout(300);q.screenshot(path=str(pathlib.Path(sys.argv[1])/'versao-nova.png'))
+            q.click('#versao button');ok('Atualizar chama o Android',q.evaluate('Tablet.x.at(-1)')=='atualizar')
+        c.close()
     # ---------- acesso do bar ----------
     print('--- acesso do bar')
     d=base();d['config/equipe']={'nomes':['Bar','Barbosa',*NOMES[:5]]};c=mundo(True,'dark',d)

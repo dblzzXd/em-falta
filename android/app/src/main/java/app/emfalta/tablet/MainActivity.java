@@ -69,6 +69,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean ligado() { return Fora.ligada() || (Banco.pega() != null && Banco.pega().ativado()); }
         @JavascriptInterface public void ativar(String email, String senha) { naTelaPrincipal(b -> { b.gerente(email.startsWith("admin@")); b.ativa(email, senha); Fora.recomeca(); }); }
         @JavascriptInterface public void entrou(String nome) { runOnUiThread(() -> { dentro = true; naTelaPrincipal(b -> b.nome(nome)); }); }
+        /** A pessoa entrou com a senha: o silêncio que existia até aqui deixa de valer neste tablet. */
+        @JavascriptInterface public void ouvir(String t) { naTelaPrincipal(b -> b.ouvir(t)); }
+        @JavascriptInterface public int versao() { return BuildConfig.VERSION_CODE; }
+        /** Baixa pelo navegador, igual à primeira instalação. */
+        @JavascriptInterface public void atualizar() {
+            runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/dblzzXd/em-falta/releases/latest/download/em-falta.apk"))); } catch (ActivityNotFoundException e) { android.util.Log.w("EmFalta", "atualizar", e); } });
+        }
         @JavascriptInterface public void saiu() { dentro = false; }
         @JavascriptInterface public void esqueceu() { naTelaPrincipal(b -> b.nome(null)); }
         @JavascriptInterface public void tocar() { runOnUiThread(() -> Alerta.toca(MainActivity.this)); }

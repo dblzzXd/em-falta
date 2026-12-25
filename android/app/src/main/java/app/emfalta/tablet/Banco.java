@@ -58,7 +58,26 @@ final class Banco {
     void aoMudar(Ouvinte o) { ouvinte = o; }
     boolean ativado() { return FirebaseAuth.getInstance().getCurrentUser() != null; }
     String nome() { return guarda.getString("nome", null); }
-    void nome(String n) { guarda.edit().putString("nome", n).apply(); recalcula(); }
+    void nome(String n) {
+        String deQuem = n != null ? n : nome();
+        SharedPreferences.Editor e = guarda.edit().putString("nome", n);
+        if (deQuem != null) e.putString("ultimo", deQuem); // depois de "Sair" o tablet ainda é dessa pessoa para o silêncio
+        e.apply();
+        recalcula();
+    }
+
+    void ouvir(String t) { guarda.edit().putString("dispensa", t).apply(); }
+    private void mudos(JSONArray l) { guarda.edit().putString("mudos", l.toString()).apply(); }
+
+    /** O gerente silenciou a pessoa deste tablet, e ela não entrou no app depois disso. */
+    boolean silenciado() {
+        String n = nome() != null ? nome() : guarda.getString("ultimo", null);
+        try {
+            JSONArray l = new JSONArray(guarda.getString("mudos", "[]"));
+            for (int i = 0; i < l.length(); i++) if (l.getJSONObject(i).optString("n").equals(n)) return !l.getJSONObject(i).optString("t").equals(guarda.getString("dispensa", "0"));
+        } catch (JSONException e) { Log.w("EmFalta", "mudos", e); }
+        return false;
+    }
     /** No aparelho do gerente, "Sair" silencia: o pop-up só aparece enquanto ele está dentro. */
     void gerente(boolean g) { guarda.edit().putBoolean("gerente", g).apply(); recalcula(); }
     private boolean calado() { return nome() == null && guarda.getBoolean("gerente", false); }
@@ -109,6 +128,14 @@ final class Banco {
             if (!d.getMetadata().isFromCache()) { contato = System.currentTimeMillis(); erro = ""; }
             lembrete = Regras.numero(d.get("em")); recalcula();
         }));
+        ouvindo.add(fs.document("config/equipe").addSnapshotListener(MetadataChanges.INCLUDE, (d, e) -> {
+            if (e != null || d == null) { caiu(e); return; }
+            if (d.getMetadata().isFromCache()) return; // sem internet vale o último que o tablet guardou
+            JSONArray m = new JSONArray();
+            Object l = d.get("mudos");
+            if (l instanceof List) for (Object o : (List<?>) l) if (o instanceof Map) m.put(new JSONObject((Map<?, ?>) o));
+            mudos(m); recalcula();
+        }));
         ouvindo.add(fs.document("config/trocas").addSnapshotListener((d, e) -> {
             if (e != null || d == null) { caiu(e); return; }
             trocas.clear();
@@ -135,7 +162,7 @@ final class Banco {
     private void recalcula() {
         Map<String, Map<String, Object>> todos = new HashMap<>(volta);
         todos.putAll(falta);
-        atual = calado() ? null : Regras.pendente(new ArrayList<>(todos.values()), nome(), lembrete, fechados(), System.currentTimeMillis());
+        atual = calado() || silenciado() ? null : Regras.pendente(new ArrayList<>(todos.values()), nome(), lembrete, fechados(), System.currentTimeMillis());
         if (teste) {
             Map<String, Object> a = new HashMap<>();
             a.put("id", "teste"); a.put("item", "TESTE"); a.put("quem", nome() == null ? "Teste" : nome()); a.put("em", System.currentTimeMillis()); a.put("status", "falta");
@@ -154,6 +181,8 @@ final class Banco {
                 if (qual.equals("falta")) falta = m; else volta = m;
             } else if (qual.equals("lembrete")) {
                 lembrete = new JSONObject(json).optLong("em");
+            } else if (qual.equals("equipe")) {
+                mudos(new JSONObject(json).getJSONArray("mudos"));
             } else if (qual.equals("trocas")) {
                 trocas.clear();
                 JSONArray l = new JSONArray(json);

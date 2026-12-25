@@ -56,6 +56,13 @@ async function trazDados(fs){
   });
 }
 
+/* ---------- versão nova do aplicativo ---------- */
+// a página do gerente publica o número da última versão; o tablet compara com a dele na tela de entrada
+if(window.Tablet?.versao){
+  const confere=async()=>{try{const r=await fetch('https://dblzzxd.github.io/em-falta/versao.json',{cache:'no-store'});if(r.ok)document.getElementById('versao').hidden=!((await r.json()).versao>Tablet.versao())}catch{}};
+  confere();setInterval(confere,36e5);
+}
+
 /* ---------- entrada do aparelho ---------- */
 (async()=>{
   const cfg=await (await fetch('firebase-config.json',{cache:'no-store'})).json();

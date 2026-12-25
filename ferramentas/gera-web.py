@@ -20,15 +20,37 @@ TROCAS=[
  ('Não consegui abrir os avisos. Reabra a página.','Não consegui abrir os avisos. Reabra o app.'),
  # conversa com a parte Android (window.Tablet só existe dentro do aplicativo)
  ("function toca(){if(Date.now()-ultimoSom<1500)return;ultimoSom=Date.now();","function toca(){if(Date.now()-ultimoSom<1500)return;ultimoSom=Date.now();if(window.Tablet){if(!document.hidden)Tablet.tocar();return}"),
- ("function entra(q){eu=q;","function entra(q){eu={...q,bar:!q.admin&&ehBar(q.nome)};window.Tablet?.entrou(q.nome);$('app').classList.toggle('bar',eu.bar);"),
+ ("function entra(q){eu=q;","function entra(q){eu={...q,bar:!q.admin&&ehBar(q.nome)};dispensa=eu.bar?0:mudo(q.nome)?.t||0;window.Tablet?.ouvir?.(String(dispensa));window.Tablet?.entrou(q.nome);$('app').classList.toggle('bar',eu.bar);"),
  ("function sai(){eu=null;","function sai(){eu=null;window.Tablet?.saiu();"),
  ("$('sair').onclick=sai;","$('sair').onclick=()=>{window.Tablet?.esqueceu();sai()};"),
  # painel do gerente num tablet em pé: com três colunas os botões cobriam os nomes
  ('@media(min-width:760px){#gestao{grid-template-columns:repeat(3,minmax(0,1fr))}}','@media(min-width:760px){#gestao{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  @media(min-width:1100px){#gestao{grid-template-columns:repeat(3,minmax(0,1fr))}}'),
+ # silenciar: o gerente escolhe de quem é o tablet que fica quieto. Vale até ele religar ou até a pessoa entrar no app
+ # (no Bar o silêncio não sai sozinho). Fica junto da equipe, em config/equipe: mudos=[{n:nome,t:quando}]
+ ("let equipeOk=false,","let mudos=[],dispensa=0;\nconst mudo=n=>mudos.find(m=>m.n===n),calado=()=>{const m=eu&&!eu.admin&&mudo(eu.nome);return !!m&&m.t!==dispensa};\nlet equipeOk=false,"),
+ ("function popup(){\n  if(!eu||!confirmado)return;","function popup(){\n  if(!eu||!confirmado)return;\n  $('app').classList.toggle('mudo',calado());if(calado()){popAtual=null;caraSig='';if($('pop').open)$('pop').close();return}"),
+ ("if(s===assinatura)return;assinatura=s;","if(s+JSON.stringify(mudos)===assinatura)return;assinatura=s+JSON.stringify(mudos);"),
+ ("devem=equipe.filter(n=>!autores.includes(n))","devem=equipe.filter(n=>!autores.includes(n)&&(!mudo(n)||viu(n)))"),
+ ("equipe=[...(s.data()?.nomes||[])];","equipe=[...(s.data()?.nomes||[])];mudos=[...(s.data()?.mudos||[])];"),
+ ("const salvaEquipe=nomes=>grava(()=>db.doc('config/equipe').set({nomes}));","const salvaEquipe=(nomes,m=mudos)=>{mudos=m.filter(x=>nomes.includes(x.n));return grava(()=>db.doc('config/equipe').set({nomes,mudos}))};"),
+ ('  <section id="gestao" hidden>\n','''  <section id="gestao" hidden>
+    <div id="silencio"><h2>Silenciar tablets</h2><p>Toque em quem não vai trabalhar. O tablet dessa pessoa não toca nem mostra o aviso. Volta quando você tocar de novo, ou quando ela entrar no app.</p><div id="mudos"></div></div>
+'''),
+ ("  if(!sujo)$('cardapio').value=","""  $('mudos').replaceChildren(...equipe.map(n=>el('button',{textContent:n+(mudo(n)?': silenciado':''),ariaPressed:String(!!mudo(n)),onclick:()=>{const antes=mudos,m=mudo(n);
+    salvaEquipe(equipe,m?mudos.filter(x=>x.n!==n):[...mudos,{n,t:Date.now()}]).then(ok=>ok&&diga(m?n+' volta a receber os avisos.':n+' não recebe mais os avisos.',()=>salvaEquipe(equipe,antes)));tudo()}})));
+  if(!sujo)$('cardapio').value="""),
+ ('<section id="entrada">\n','<section id="entrada">\n  <div id="versao" hidden><span>Tem versão nova do app</span><button class="sun" onclick="Tablet.atualizar()">Atualizar</button></div>\n'),
  # acesso do bar: quem se chama "Bar" na equipe é um garçom que também diz o que voltou e o que não voltou
  ("const idFoto=n=>","const ehBar=n=>/(^| )bar( |$)/.test(chave(n));\nconst idFoto=n=>"),
  ('@media(max-width:759px){.admin #quadro{order:-1}}','@media(max-width:759px){.admin #quadro,.bar #quadro{order:-1}}'),
- ('</style>\n<div id="app" hidden>',"""#jaVoltou{margin-top:36px}
+ ('</style>\n<div id="app" hidden>',"""#silencio{grid-column:1/-1}
+#mudos{display:flex;flex-wrap:wrap;gap:10px}
+#mudos button{background:light-dark(#f4e7e3,#33241f);font-weight:600;font-size:18px}
+#mudos button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mudo #vivo::after{content:". Silenciado pelo gerente"}
+#versao{position:fixed;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 20px;padding:12px 16px;background:#1b1210;color:#fff;font-size:20px;font-weight:600}
+#versao[hidden]{display:none}
+#jaVoltou{margin-top:36px}
 #jaVoltou h2{font-size:30px}
 #jaVoltou ul{list-style:none;margin:10px 0 0;padding:0}
 #jaVoltou li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:2px solid #ffffff59}

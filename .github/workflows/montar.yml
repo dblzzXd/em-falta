@@ -56,12 +56,14 @@ jobs:
           gh release create "v${{ github.run_number }}" em-falta.apk --latest --title "Em falta, versão ${{ github.run_number }}" --notes "Abra em-falta.apk no tablet para instalar ou atualizar."
 
   gerente:
+    needs: apk # os tablets só ficam sabendo da versão nova depois que o APK está no ar
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.site.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: echo '{"versao":${{ github.run_number }}}' > web/versao.json
       - uses: actions/upload-pages-artifact@v3
         with: { path: web }
       # sem esta espera o GitHub às vezes ainda não enxerga o arquivo que acabou de receber

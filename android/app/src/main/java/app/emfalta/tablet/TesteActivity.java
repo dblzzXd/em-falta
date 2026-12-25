@@ -81,6 +81,7 @@ public class TesteActivity extends Activity {
                 + "\n7. Garçom neste tablet: " + (b == null || b.nome() == null ? "ninguém" : b.nome())
                 + "\n8. Avisos esperando: " + (p == null ? 0 : p.avisos.size())
                 + "\n9. Último pop-up: " + (Servico.tentou == 0 ? "" : hora(Servico.tentou) + ", ") + Servico.como
+                + "\n10. Silenciado pelo gerente: " + sim(b != null && b.silenciado())
                 + (Banco.erro.isEmpty() ? "" : "\nErro: " + Banco.erro)
                 + "\n\nVersão " + versao + ", Android " + Build.VERSION.RELEASE + ", " + Build.MODEL + ", agora " + hora(System.currentTimeMillis());
     }
