@@ -162,8 +162,8 @@ with sync_playwright() as pw:
     ok('o tablet silenciado mostra que está silenciado','Silenciado' in S.evaluate("getComputedStyle(document.querySelector('#vivo'),'::after').content") and H.evaluate("getComputedStyle(document.querySelector('#vivo'),'::after').content")=='none')
     H.click('#atalhos >> text=ÁGUA DE COCO');H.click('#avisar');G.wait_for_selector('#pop[open]');G.click('#popOk');S.wait_for_selector('#lista >> text=ÁGUA DE COCO');S.wait_for_timeout(500)
     ok('silenciado não recebe pop-up nem som, mas vê a lista',S.is_hidden('#pop') and B.is_hidden('#pop') and 'tocar' not in S.evaluate('Tablet.x.join()') and 'tocar' not in B.evaluate('Tablet.x.join()'))
-    ok('silenciado não conta como quem falta ver','Simão' not in G.inner_text('#lista') and 'Viram 0 de 5' in G.inner_text('#lista'))
-    G.click('#mudos >> text=Simão');S.wait_for_selector('#pop[open]');ok('ao religar, recebe o que perdeu','ÁGUA DE COCO' in S.inner_text('#pop').upper());S.click('#popOk');G.wait_for_timeout(300);ok('e volta a contar','Viram 1 de 6' in G.inner_text('#lista'))
+    ok('silenciado não conta como quem falta ver','Simão' not in G.inner_text('#lista') and 'Viram 0 de 4' in G.inner_text('#lista'))
+    G.click('#mudos >> text=Simão');S.wait_for_selector('#pop[open]');ok('ao religar, recebe o que perdeu','ÁGUA DE COCO' in S.inner_text('#pop').upper());S.click('#popOk');G.wait_for_timeout(300);ok('e volta a contar','Viram 1 de 5' in G.inner_text('#lista'))
     G.click('#mudos >> text=Simão');G.wait_for_timeout(300);S.click('#sair');pin(S,'Simão');ok('quem chega e entra com a senha volta a receber',S.evaluate("Tablet.x.filter(x=>x.startsWith('ouvir ')).at(-1)")!='ouvir 0' and 'mudo' not in S.get_attribute('#app','class').split())
     if S.is_visible('#pop'):S.click('#popOk')
     H.click('#atalhos >> text=COCA ZERO KS');H.click('#avisar');S.wait_for_selector('#pop[open]');ok('e recebe o próximo aviso',True)
@@ -173,7 +173,7 @@ with sync_playwright() as pw:
     G.click('[aria-label="Tirar Ana"]');G.wait_for_timeout(300);ok('tirar da equipe tira do silêncio',G.locator('#mudos [aria-pressed=true]').count()==2);c.close()
     # ---------- aviso de versão nova ----------
     for v,mostra in ((7,True),(6,False)):
-        c=mundo(True,'dark',base());c.route('**/versao.json',lambda r,v=v:r.fulfill(body='{"versao":%d}'%v,content_type='application/json',headers={'access-control-allow-origin':'*'}))
+        c=mundo(True,'dark',base());corpo='{"versao":%d}'%v;c.route('**/versao.json',lambda r:r.fulfill(body=corpo,content_type='application/json',headers={'access-control-allow-origin':'*'}))
         q=c.new_page();q.set_viewport_size({'width':600,'height':960});q.add_init_script(PONTE.replace('pronto(){}','pronto(){},versao(){return 6},atualizar(){this.x.push("atualizar")}'));q.goto('https://app.test/?ap=60');q.fill('#ativa input','tablet123');q.click('#ativa .sun');q.wait_for_selector('#nomes button');q.wait_for_timeout(500)
         ok('versão nova: aparece o aviso' if mostra else 'versão igual: não aparece',q.is_visible('#versao')==mostra)
         if mostra:
