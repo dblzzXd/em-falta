@@ -23,6 +23,8 @@ TROCAS=[
  ("function entra(q){eu=q;","function entra(q){eu={...q,bar:!q.admin&&ehBar(q.nome)};window.Tablet?.entrou(q.nome);$('app').classList.toggle('bar',eu.bar);"),
  ("function sai(){eu=null;","function sai(){eu=null;window.Tablet?.saiu();"),
  ("$('sair').onclick=sai;","$('sair').onclick=()=>{window.Tablet?.esqueceu();sai()};"),
+ # painel do gerente num tablet em pé: com três colunas os botões cobriam os nomes
+ ('@media(min-width:760px){#gestao{grid-template-columns:repeat(3,minmax(0,1fr))}}','@media(min-width:760px){#gestao{grid-template-columns:repeat(2,minmax(0,1fr))}}\n  @media(min-width:1100px){#gestao{grid-template-columns:repeat(3,minmax(0,1fr))}}'),
  # acesso do bar: quem se chama "Bar" na equipe é um garçom que também diz o que voltou e o que não voltou
  ("const idFoto=n=>","const ehBar=n=>/(^| )bar( |$)/.test(chave(n));\nconst idFoto=n=>"),
  ('@media(max-width:759px){.admin #quadro{order:-1}}','@media(max-width:759px){.admin #quadro,.bar #quadro{order:-1}}'),

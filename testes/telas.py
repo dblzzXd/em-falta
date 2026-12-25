@@ -135,6 +135,13 @@ with sync_playwright() as pw:
     q.fill('#ativa input','gerente123');q.click('#ativa .sun');q.wait_for_selector('#adminEntrar:not([hidden])');ok('Android recebe a conta do gerente','ativar admin@example.com' in q.evaluate('Tablet.x.join()'))
     q.wait_for_function("document.querySelectorAll('#nomes img').length==7");q.click('#adminEntrar');q.fill('#senhaAdm','abcd');q.fill('#senhaAdm2','abcd');q.click('#entrarAdm');q.wait_for_selector('#app:not([hidden])');ok('painel completo do gerente no app',q.is_visible('#gestao') and q.evaluate("Tablet.x.at(-1)")=='entrou Admin')
     if len(sys.argv)>1:q.wait_for_timeout(400);q.screenshot(path=str(pathlib.Path(sys.argv[1])/'app-gerente.png'))
+    def cobre(): # algum botão por cima de um nome da equipe?
+        return q.evaluate("[...document.querySelectorAll('#equipe li')].some(l=>{const r=document.createRange();r.selectNodeContents(l.querySelector('span:not(.foto)'));const d=Math.max(...[...r.getClientRects()].map(x=>x.right));return d>l.querySelector('.line').getBoundingClientRect().left})")
+    ruim=[]
+    for w,h in ((600,960),(800,1280),(820,1180),(960,600),(1100,700),(1280,800),(1340,800)):
+        q.set_viewport_size({'width':w,'height':h});q.wait_for_timeout(100)
+        if cobre():ruim.append(w)
+    ok('no tablet em pé e deitado, nenhum botão cobre os nomes '+str(ruim or ''),not ruim);q.set_viewport_size({'width':800,'height':1280})
     q.add_init_script("sessionStorage.x=1");q.reload();q.wait_for_selector('#adminEntrar:not([hidden])');ok('ao reabrir, continua na conta do gerente',q.locator('#ativa').count()==0);c.close()
     c=mundo(True,'dark',base());q=c.new_page();q.add_init_script(PONTE);q.goto('https://app.test/?ap=51');q.click('#mudaConta');q.click('#mudaConta');ok('dá para voltar para a senha dos tablets','Digite a senha dos tablets' in q.inner_text('#ativa'));c.close()
     # ---------- acesso do bar ----------
