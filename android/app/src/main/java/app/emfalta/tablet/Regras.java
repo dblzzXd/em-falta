@@ -12,6 +12,8 @@ import java.util.Set;
 final class Regras {
     static final long DOZE_HORAS = 12L * 60 * 60 * 1000;
 
+    static final String ADMIN = "Admin";
+
     private Regras() {}
 
     static long numero(Object o) { return o instanceof Number ? ((Number) o).longValue() : 0; }
@@ -27,7 +29,7 @@ final class Regras {
 
     static boolean precisa(Map<String, Object> a, String nome, long lembrete) {
         long v = visto(a, nome);
-        return v == 0 || (lembrou(a, lembrete) && v < lembrete);
+        return v == 0 || (!ADMIN.equals(nome) && lembrou(a, lembrete) && v < lembrete); // o lembrete é do gerente para a equipe
     }
 
     /** Identifica cada vez que um aviso deve aparecer: um lembrete ou um "desfazer" conta como outra vez. */

@@ -108,6 +108,21 @@ if 'longo' in sys.argv:
     casa();print('   7 minutos parado na tela inicial...',flush=True);time.sleep(420)
     aviso('a6','Arroz');t0=time.time();ok('6b. depois de 7 minutos parado',espera_pop(60));print('   demorou',round(time.time()-t0),'s');entendi()
     v=le('avisos/a6')['fields'].get('vistos',{});ok('    e grava quem viu','Ana' in json.dumps(v))
+# ---------- o aparelho do gerente: mesma instalação, outra conta ----------
+grava('config/senhas',{'l':[]})
+sh(f'pm clear {P}');time.sleep(3);sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS');sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow');abre()
+js('index.html',"(()=>{const b=document.querySelector('#mudaConta');if(!b)return 0;b.click();return 1})()")
+ativa('gerente123')
+js('index.html',"(()=>{const b=document.querySelector('#adminEntrar');if(!b||b.hidden||document.querySelector('#ativa'))return 0;b.click();return 1})()")
+def entra_adm(repete):
+    js('index.html',"(async()=>{const e=document.querySelector('#entrada');if(e.hidden)return 1;const a=document.querySelector('#adminEntrar');if(document.querySelector('#codigo').hidden)a.click();document.querySelector('#senhaAdm').value='abcd';document.querySelector('#senhaAdm2').value='abcd';document.querySelector('#formAdm').requestSubmit();await new Promise(r=>setTimeout(r,2500));return e.hidden})()")
+entra_adm(True);v=js('index.html',"document.querySelector('#entrada').hidden&&!document.querySelector('#gestao').hidden&&document.querySelector('#nomeEu').textContent",20);ok('G1. gerente entra no app e vê o painel',v=='Admin');time.sleep(2);foto('11-gerente')
+casa();aviso('g1','Ostra');ok('G2. pop-up no aparelho do gerente, por cima da tela inicial',espera_pop());time.sleep(3);foto('12-gerente-pop');entendi()
+v=le('avisos/g1')['fields'].get('vistos',{});ok('    e grava que o gerente viu','Admin' in json.dumps(v))
+sh(f'am force-stop {P}');abre();v=js('index.html',"document.querySelector('#ativa')?'pede':(!document.querySelector('#adminEntrar').hidden&&document.querySelector('#nomes button')?'gerente':0)",40);ok('G3. ao reabrir continua na conta do gerente',v=='gerente')
+entra_adm(False);js('index.html',"(()=>{document.querySelector('#sair').click();return 1})()");casa();aviso('g2','Siri');ok('G4. depois de Sair, o aparelho do gerente fica quieto',not espera_pop(20))
+abre();time.sleep(3);entra_adm(False);v=js('index.html',"document.querySelector('#pop').open&&document.querySelector('#popItens').innerText",20);ok('G5. ao entrar de novo, vê o que perdeu',bool(v) and 'siri' in v.lower())
+js('index.html',"(()=>{document.querySelector('#popOk').click();return 1})()");time.sleep(2)
 adb('root');time.sleep(4);adb('wait-for-device');sh(f'am start -n {P}/.TesteActivity');time.sleep(5)
 x=textos();diag=next((a[0] for a in x if 'Recebendo avisos' in a[0]),'');print('   diagnóstico:',diag.replace('&#10;',' | '));foto('9-diagnostico')
 ok('7. a tela de teste mostra tudo certo',diag.count('SIM')==5 and 'contato com o banco: nunca' not in diag)
@@ -118,7 +133,7 @@ ok('   Entendi fecha o teste','PopActivity' not in topo());ok('   o teste não g
 import base64,io
 from PIL import Image
 if sys.argv[-1]=='mostra':
-    for n in ('3-inicial','9-diagnostico'):
+    for n in ('11-gerente','12-gerente-pop'):
         i=Image.open(S/f'{n}.png').convert('RGB');i.thumbnail((900,900));q=io.BytesIO();i.save(q,'JPEG',quality=55);b=base64.b64encode(q.getvalue()).decode()
         for k in range(0,len(b),3000):print(f'IMG {n} '+b[k:k+3000])
 quedas=[l for l in adb('logcat','-b','crash','-d').splitlines() if l.strip()];print('--- quedas');print('\n'.join(quedas)[:5000])

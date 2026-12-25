@@ -37,6 +37,9 @@ public class RegrasTeste {
         ok("acabou de novo: não diz que voltou", quem(List.of(volta, deNovo), "Simão", 0, nada), "nada");
         ok("voltou de novo: aí diz", quem(List.of(volta, a("id", "7", "item", "GELO", "quem", "Bar", "em", T - 100, "status", "voltou", "voltouEm", T - 10, "vistos", Map.of("Simão", T - 50))), "Simão", 0, nada), "volta[3, 7]");
         ok("bar disse que não voltou: avisa quem já tinha visto", quem(List.of(a("id", "3", "item", "GELO", "quem", "Bar", "em", T - 5, "rev", T - 5, "status", "falta", "vistos", Map.of("Bar", T - 5))), "Simão", 0, Set.of(Regras.marca("falta", volta, 0))), "falta[3]");
+        Map<String, Object> viuAdm = a("id", "8", "item", "LULA", "quem", "Bruno", "em", T - 5000, "status", "falta", "vistos", Map.of("Admin", T - 3000));
+        ok("gerente no app: recebe a falta", quem(List.of(coco), "Admin", 0, nada), "falta[1]");
+        ok("gerente no app: o lembrete dele não volta para ele", quem(List.of(viuAdm), "Admin", T - 10, nada), "nada");
         System.out.println(ruins == 0 ? "TUDO CERTO" : ruins + " FALHAS");
         if (ruins > 0) System.exit(1);
     }

@@ -66,25 +66,29 @@ async function trazDados(fs){
   const foraLigada=()=>!noTablet||Tablet.ligado?.()!==false;
   const esperaFora=async()=>{for(let i=0;i<40&&!foraLigada();i++)await new Promise(r=>setTimeout(r,500));return foraLigada()};
   let semFora=false,ativando=false;
+  // no aplicativo entram duas contas: a dos tablets da equipe e a do gerente, no aparelho dele
+  let conta=noTablet?TABLET:GERENTE;
   const chegou=async u=>{
-    const certo=noTablet?TABLET:GERENTE;
     if(ativando)return;
+    if(noTablet&&!entregue&&u?.email===GERENTE)conta=GERENTE;
+    const certo=conta,ger=certo===GERENTE;
     if(u?.email===certo&&!entregue&&!semFora&&!foraLigada())await esperaFora();
     if(u?.email===certo&&(semFora||foraLigada())){fecha();if(entregue)return;entregue=true;
-      if(!noTablet)await trazDados(fs);
-      window.__banco({db:fazBanco(fs),user:{isOwner:async()=>!noTablet}});return}
+      if(ger)await trazDados(fs);
+      window.__banco({db:fazBanco(fs),user:{isOwner:async()=>ger}});return}
     if(entregue){location.reload();return}
     const s=el('input',{type:'password',maxLength:60,autocomplete:'current-password',placeholder:'Senha'});s.setAttribute('aria-label','Senha');
-    const b=el('button',{className:'sun',textContent:noTablet?'Ativar':'Entrar'});
+    const b=el('button',{className:'sun',textContent:ger?'Entrar':'Ativar'});
     const soFora=noTablet&&u?.email===certo;
-    const {form,msg}=telaCheia(noTablet?'Ativar este tablet':'Em falta',soFora?'Falta ligar os avisos por cima dos outros apps. Digite a senha dos tablets.':noTablet?'Digite a senha dos tablets. É só na primeira vez.':'Celular do gerente. Digite a senha do gerente. É só na primeira vez.',s,b);s.focus();
+    const {form,msg}=telaCheia(ger?'Em falta':'Ativar este tablet',soFora?'Falta ligar os avisos por cima dos outros apps. Digite a senha '+(ger?'do gerente.':'dos tablets.'):!ger?'Digite a senha dos tablets. É só na primeira vez.':(noTablet?'Aparelho':'Celular')+' do gerente. Digite a senha do gerente. É só na primeira vez.',s,b,
+      ...(noTablet?[el('button',{type:'button',id:'mudaConta',className:'line',textContent:ger?'É um tablet da equipe':'Sou o gerente',onclick:()=>{conta=ger?TABLET:GERENTE;chegou(null)}})]:[]));s.focus();
     form.onsubmit=async e=>{e.preventDefault();if(!s.value||b.disabled)return;b.disabled=true;msg.textContent='Conferindo…';
       const v=s.value;
       ativando=noTablet;
       try{await signInWithEmailAndPassword(auth,certo,v);
         if(noTablet){Tablet.ativar(certo,v);msg.textContent='Ligando os avisos…';
-          if(!await esperaFora()){b.disabled=false;msg.textContent='Os avisos por cima dos outros apps não ligaram. Confira o Wi-Fi e toque em Ativar de novo.';
-            if(!form.querySelector('.line'))form.append(el('button',{type:'button',className:'line',textContent:'Usar sem os avisos por cima',onclick:()=>{semFora=true;ativando=false;chegou(auth.currentUser)}}));return}
+          if(!await esperaFora()){b.disabled=false;msg.textContent='Os avisos por cima dos outros apps não ligaram. Confira o Wi-Fi e toque em '+b.textContent+' de novo.';
+            if(!form.querySelector('#semFora'))form.append(el('button',{type:'button',id:'semFora',className:'line',textContent:'Usar sem os avisos por cima',onclick:()=>{semFora=true;ativando=false;chegou(auth.currentUser)}}));return}
           ativando=false;chegou(auth.currentUser)}}
       catch(x){ativando=false;b.disabled=false;const c=x?.code||'';msg.textContent=/network/.test(c)?'Sem internet. Confira o Wi-Fi.':/too-many/.test(c)?'Muitas tentativas. Espere alguns minutos.':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'Senha errada. Tente de novo.':'Não deu certo ('+c+').'}};
   };

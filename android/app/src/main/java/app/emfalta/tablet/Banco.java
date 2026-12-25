@@ -59,6 +59,9 @@ final class Banco {
     boolean ativado() { return FirebaseAuth.getInstance().getCurrentUser() != null; }
     String nome() { return guarda.getString("nome", null); }
     void nome(String n) { guarda.edit().putString("nome", n).apply(); recalcula(); }
+    /** No aparelho do gerente, "Sair" silencia: o pop-up só aparece enquanto ele está dentro. */
+    void gerente(boolean g) { guarda.edit().putBoolean("gerente", g).apply(); recalcula(); }
+    private boolean calado() { return nome() == null && guarda.getBoolean("gerente", false); }
     Regras.Pendente pendente() { return atual; }
 
     /** Um aviso de mentira, só neste tablet: não grava nada no banco. */
@@ -132,7 +135,7 @@ final class Banco {
     private void recalcula() {
         Map<String, Map<String, Object>> todos = new HashMap<>(volta);
         todos.putAll(falta);
-        atual = Regras.pendente(new ArrayList<>(todos.values()), nome(), lembrete, fechados(), System.currentTimeMillis());
+        atual = calado() ? null : Regras.pendente(new ArrayList<>(todos.values()), nome(), lembrete, fechados(), System.currentTimeMillis());
         if (teste) {
             Map<String, Object> a = new HashMap<>();
             a.put("id", "teste"); a.put("item", "TESTE"); a.put("quem", nome() == null ? "Teste" : nome()); a.put("em", System.currentTimeMillis()); a.put("status", "falta");
