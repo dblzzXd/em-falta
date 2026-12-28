@@ -134,7 +134,7 @@ public class Servico extends Service {
         StringBuilder itens = new StringBuilder();
         for (Map<String, Object> a : p.avisos) itens.append(itens.length() == 0 ? "" : ", ").append(a.get("item"));
         getSystemService(NotificationManager.class).notify(AVISO, new Notification.Builder(this, Aplicativo.CANAL_AVISO).setSmallIcon(R.drawable.aviso_peq)
-                .setContentTitle(p.tipo.equals("falta") ? "Estamos sem " + itens : "Voltou: " + itens).setContentText("Toque para ver.")
+                .setContentTitle(p.tipo.equals("falta") ? "Estamos sem " + itens : p.tipo.equals("aviso") ? "Aviso: " + itens : "Voltou: " + itens).setContentText("Toque para ver.")
                 .setCategory(Notification.CATEGORY_ALARM).setContentIntent(pi).setFullScreenIntent(pi, true).setAutoCancel(true).build());
     }
 }

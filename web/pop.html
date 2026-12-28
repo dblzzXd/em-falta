@@ -44,6 +44,12 @@ html,body{background:transparent}
 #popOk{background:#1b1110;color:#fff;font:800 30px/1 var(--big);min-height:72px;margin-top:8px;position:sticky;bottom:16px}
 #pop.volta #popOk{background:#fff;color:#1b1110}
 #popItens small{display:block;font:700 clamp(20px,4vw,28px)/1.2 Barlow,sans-serif;color:#1b1110;margin:8px 0 12px}
+#pop.aviso{background:#b3170d;color:#fff}
+#pop.aviso #popItens{color:#fff;font-size:clamp(38px,8vw,68px);line-height:1.04;text-wrap:balance}
+#pop.aviso #popItens.muitos{font-size:clamp(30px,6vw,48px)}
+#pop.aviso #popItens small{color:#fff}
+#pop.aviso #popTopo{color:var(--sun)}
+#pop.aviso #popOk{background:var(--sun);color:var(--sunink)}
 </style>
 </head>
 <body>
@@ -71,18 +77,18 @@ function mostra(d){
   const tipo=d.tipo,n=d.n,l=d.l;trocas=new Map(Object.entries(d.trocas||{}));fotos=new Map(Object.entries(d.fotos||{}));fotosV++;
   const itens=[...new Map(l.map(a=>[chave(a.item),a.item])).values()];
   $('pop').className=tipo;
-  $('popTopo').textContent=tipo==='falta'?(l.every(a=>visto(a,n))?'Ainda estamos sem':'Estamos sem'):itens.length>1?'Voltaram':'Voltou';
+  $('popTopo').textContent=tipo==='aviso'?(itens.length>1?'Avisos':'Aviso'):tipo==='falta'?(l.every(a=>visto(a,n))?'Ainda estamos sem':'Estamos sem'):itens.length>1?'Voltaram':'Voltou';
   // quem avisou: uma foto grande se foi uma pessoa só; senão, a foto de cada um ao lado do item
-  const dono1=new Map();if(tipo==='falta')for(const a of [...l].sort((x,y)=>x.em-y.em)){const k=chave(a.item);if(!dono1.has(k))dono1.set(k,a.quem||ADMIN)}
+  const dono1=new Map();if(tipo!=='volta')for(const a of [...l].sort((x,y)=>x.em-y.em)){const k=chave(a.item);if(!dono1.has(k))dono1.set(k,a.quem||ADMIN)}
   const gente=[...new Set(dono1.values())],varios=gente.length>1;
-  const cara=JSON.stringify([gente,fotosV]);
-  if(cara!==caraSig){caraSig=cara;$('popQuem').replaceChildren(...(gente.length===1?[rosto(gente[0]),el('span',{textContent:'Aviso de '+gente[0]})]:[]))}
+  const de=tipo==='aviso'?'De ':'Aviso de ',cara=JSON.stringify([tipo,gente,fotosV]);
+  if(cara!==caraSig){caraSig=cara;$('popQuem').replaceChildren(...(gente.length===1?[rosto(gente[0]),el('span',{textContent:de+gente[0]})]:[]))}
   $('popQuem').hidden=gente.length!==1;
   $('popItens').replaceChildren(...itens.map(i=>{const o=tipo==='falta'&&oferece(i),q=dono1.get(chave(i)),mais=o?[el('small',{textContent:'Ofereça: '+o})]:[];
-    return varios?el('div',{className:'linha'},rosto(q),el('span',{},i,el('small',{textContent:'Aviso de '+q}),...mais)):el('span',{style:'display:block'},i,...mais)}));
+    return varios?el('div',{className:'linha'},rosto(q),el('span',{},i,el('small',{textContent:de+q}),...mais)):el('span',{style:'display:block'},i,...mais)}));
   $('popItens').classList.toggle('muitos',itens.length>1);
-  $('popFim').textContent=tipo==='falta'?'Atenção!!!':'Pode vender de novo';
-  $('popDet').textContent=itens.length>1?'':'Desde '+hora(tipo==='falta'?l[0].em:l[0].voltouEm);
+  $('popFim').textContent=tipo==='falta'?'Atenção!!!':'Pode vender de novo';$('popFim').hidden=tipo==='aviso';
+  $('popDet').textContent=itens.length>1?'':(tipo==='aviso'?'Enviado ':'Desde ')+hora(tipo==='volta'?l[0].voltouEm:l[0].em);
   $('popDet').hidden=itens.length>1;
   if(!$('pop').open){$('pop').showModal();$('popOk').focus()}
 }

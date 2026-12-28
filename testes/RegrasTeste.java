@@ -40,6 +40,13 @@ public class RegrasTeste {
         Map<String, Object> viuAdm = a("id", "8", "item", "LULA", "quem", "Bruno", "em", T - 5000, "status", "falta", "vistos", Map.of("Admin", T - 3000));
         ok("gerente no app: recebe a falta", quem(List.of(coco), "Admin", 0, nada), "falta[1]");
         ok("gerente no app: o lembrete dele não volta para ele", quem(List.of(viuAdm), "Admin", T - 10, nada), "nada");
+        Map<String, Object> livre = a("id", "20", "item", "Só temos 2 unidades do vinho", "quem", "Admin", "em", T - 100, "status", "aviso", "vistos", Map.of("Raí", T - 50));
+        ok("aviso livre: aparece para quem não viu", quem(List.of(livre), "Simão", 0, nada), "aviso[20]");
+        ok("aviso livre: não volta para quem já viu, nem com lembrete", quem(List.of(livre), "Raí", T, nada), "nada");
+        ok("aviso livre: não aparece para quem mandou", quem(List.of(livre), "Admin", 0, nada), "nada");
+        ok("aviso livre: Entendi vale neste tablet", quem(List.of(livre), "Simão", 0, Set.of(Regras.marca("aviso", livre, 0))), "nada");
+        ok("aviso livre: a falta vem primeiro", quem(List.of(livre, coco), "Raíssa", 0, nada), "falta[1]");
+        ok("aviso retirado some", quem(List.of(a("id", "21", "item", "X", "quem", "Admin", "em", T - 100, "status", "fim")), "Simão", 0, nada), "nada");
         System.out.println(ruins == 0 ? "TUDO CERTO" : ruins + " FALHAS");
         if (ruins > 0) System.exit(1);
     }

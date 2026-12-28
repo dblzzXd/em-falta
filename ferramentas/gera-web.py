@@ -5,6 +5,23 @@ R=pathlib.Path(__file__).resolve().parent.parent
 s=(R/'referencia/original.html').read_text(encoding='utf8')
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s)
 i=s.index('<script type="module">const h=self.claude');s=s[:i]+s[s.index('</script>',i)+10:]
+# aviso livre do gerente (status "aviso"): o mesmo pop-up, em vermelho, sem "Estamos sem" nem "Voltou"
+POPUP=[
+ ("tipo==='falta'?(l.every(a=>visto(a,n))?'Ainda estamos sem':'Estamos sem'):","tipo==='aviso'?(itens.length>1?'Avisos':'Aviso'):tipo==='falta'?(l.every(a=>visto(a,n))?'Ainda estamos sem':'Estamos sem'):"),
+ ("if(tipo==='falta')for(const a of [...l]","if(tipo!=='volta')for(const a of [...l]"),
+ ("const cara=JSON.stringify([gente,fotosV]);","const de=tipo==='aviso'?'De ':'Aviso de ',cara=JSON.stringify([tipo,gente,fotosV]);"),
+ ("el('span',{textContent:'Aviso de '+gente[0]})","el('span',{textContent:de+gente[0]})"),
+ ("el('small',{textContent:'Aviso de '+q})","el('small',{textContent:de+q})"),
+ ("$('popFim').textContent=tipo==='falta'?'Atenção!!!':'Pode vender de novo';","$('popFim').textContent=tipo==='falta'?'Atenção!!!':'Pode vender de novo';$('popFim').hidden=tipo==='aviso';"),
+ ("'Desde '+hora(tipo==='falta'?l[0].em:l[0].voltouEm)","(tipo==='aviso'?'Enviado ':'Desde ')+hora(tipo==='volta'?l[0].voltouEm:l[0].em)"),
+]
+ESTILO_AVISO='''#pop.aviso{background:#b3170d;color:#fff}
+#pop.aviso #popItens{color:#fff;font-size:clamp(38px,8vw,68px);line-height:1.04;text-wrap:balance}
+#pop.aviso #popItens.muitos{font-size:clamp(30px,6vw,48px)}
+#pop.aviso #popItens small{color:#fff}
+#pop.aviso #popTopo{color:var(--sun)}
+#pop.aviso #popOk{background:var(--sun);color:var(--sunink)}
+'''
 TROCAS=[
  ('<title>Em falta</title>','''<title>Em falta</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
@@ -40,10 +57,54 @@ TROCAS=[
     salvaEquipe(equipe,m?mudos.filter(x=>x.n!==n):[...mudos,{n,t:Date.now()}]).then(ok=>ok&&diga(m?n+' volta a receber os avisos.':n+' não recebe mais os avisos.',()=>salvaEquipe(equipe,antes)));tudo()}})));
   if(!sujo)$('cardapio').value="""),
  ('<section id="entrada">\n','<section id="entrada">\n  <div id="versao" hidden><span>Tem versão nova do app</span><button class="sun" onclick="Tablet.atualizar()">Atualizar</button></div>\n'),
+ # avisos livres: só o gerente manda e tira; todos veem no pop-up e na lista até ele tirar
+ ('    <section id="lancar">\n','''    <section id="recados" hidden><h2>Avisos</h2>
+      <form id="formRecado" autocomplete="off"><input id="recado" maxlength="140" placeholder="Ex.: só temos 2 unidades do vinho" aria-label="Aviso para a equipe" enterkeyhint="send"><button id="mandaRecado" class="sun" disabled>Avisar todos</button></form>
+      <ul id="listaRecados"></ul></section>
+    <section id="lancar">
+'''),
+ ("/* ---------- quadro ---------- */","""/* ---------- avisos livres ---------- */
+let gerais=[],recadosSig='';
+function recados(){
+  const l=[...gerais].sort((a,b)=>b.em-a.em),s=JSON.stringify([l,equipe,mudos,eu,new Date().toDateString()]);
+  $('recados').hidden=!eu.admin&&!l.length;$('formRecado').hidden=!eu.admin;if(s===recadosSig)return;recadosSig=s;
+  $('listaRecados').replaceChildren(...l.map(a=>{const li=el('li',{},el('span',{},el('b',{textContent:a.item}),el('small',{textContent:'De '+a.quem+', '+hora(a.em)})));
+    if(eu.admin){const devem=equipe.filter(n=>!mudo(n)||visto(a,n)),faltam=devem.filter(n=>!visto(a,n));
+      if(devem.length)li.firstChild.append(el('small',{textContent:faltam.length?'Viram '+(devem.length-faltam.length)+' de '+devem.length+'. Ainda não: '+faltam.join(', ')+'.':'Toda a equipe já viu.'}));
+      li.append(el('button',{className:'line',textContent:'Tirar',ariaLabel:'Tirar aviso: '+a.item,onclick:()=>tiraRecado(a)}))}
+    return li}));
+}
+async function tiraRecado(a){if(await grava(()=>db.doc('avisos/'+a.id).update({status:'fim',fimEm:Date.now()})))diga('Aviso retirado.',()=>grava(()=>db.doc('avisos/'+a.id).update({status:'aviso'})))}
+$('recado').addEventListener('input',()=>$('mandaRecado').disabled=!limpa($('recado').value));
+$('formRecado').onsubmit=async e=>{e.preventDefault();const item=limpa($('recado').value);if(!item||!eu?.admin)return;
+  $('recado').value='';$('recado').blur();$('mandaRecado').disabled=true;
+  const demora=setTimeout(()=>diga('Ainda enviando. Confira a internet deste aparelho.'),6000),em=Date.now(),id=em.toString(36)+Math.random().toString(36).slice(2,8);
+  const foi=await grava(()=>db.doc('avisos/'+id).set({item,quem:eu.nome,em,status:'aviso',vistos:{}}));clearTimeout(demora);
+  if(foi)diga('Aviso enviado para a equipe.',()=>tiraRecado({id}));else if(!$('recado').value){$('recado').value=item;$('mandaRecado').disabled=false}};
+
+/* ---------- quadro ---------- */"""),
+ ("  const tipo=f.length?'falta':v.length?'volta':null,l=tipo==='falta'?f:v;","  const g=gerais.filter(a=>!visto(a,n)&&novo('aviso',a)),tipo=f.length?'falta':g.length?'aviso':v.length?'volta':null,l=tipo==='falta'?f:tipo==='aviso'?g:v;"),
+ ("const marca=(tipo,a)=>tipo+a.id+(tipo==='volta'?","const marca=(tipo,a)=>tipo+a.id+(tipo==='aviso'?a.rev||'':tipo==='volta'?"),
+ ("{[p.tipo==='falta'?'vistos':'vistosVolta']:{[n]:Math.max(Date.now(),p.tipo==='falta'?lembrete:p.l[0].voltouEm)}}","{[p.tipo==='volta'?'vistosVolta':'vistos']:{[n]:Math.max(Date.now(),p.tipo==='falta'?lembrete:p.l[0].voltouEm||0)}}"),
+ ("  db.collection('avisos').where('status','==','voltou')","  db.collection('avisos').where('status','==','aviso').limit(50).onSnapshot(s=>{gerais=le(s);tudo()},caiu);\n  db.collection('avisos').where('status','==','voltou')"),
  # acesso do bar: quem se chama "Bar" na equipe é um garçom que também diz o que voltou e o que não voltou
  ("const idFoto=n=>","const ehBar=n=>/(^| )bar( |$)/.test(chave(n));\nconst idFoto=n=>"),
  ('@media(max-width:759px){.admin #quadro{order:-1}}','@media(max-width:759px){.admin #quadro,.bar #quadro{order:-1}}'),
- ('</style>\n<div id="app" hidden>',"""#silencio{grid-column:1/-1}
+ ('</style>\n<div id="app" hidden>',ESTILO_AVISO+"""#recados{grid-column:1/-1;padding:24px clamp(16px,3vw,36px);border-bottom:1px solid var(--line)}
+@media(min-width:760px){#palco:has(#recados:not([hidden])){grid-template-rows:auto 1fr}}
+@media(max-width:759px){#recados{order:-2}}
+#recados h2{font-size:clamp(28px,4vw,36px);margin-bottom:10px}
+#formRecado{display:grid;gap:10px}
+@media(min-width:760px){#formRecado{grid-template-columns:minmax(0,1fr) auto}}
+#recadoMsg{color:var(--soft);font-size:16px;margin:8px 0 0}
+#listaRecados{list-style:none;margin:0;padding:0}
+.admin #listaRecados:not(:empty){margin-top:18px}
+#listaRecados li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+#listaRecados li:first-child{border-top:0}
+#listaRecados b{display:block;font:800 26px/1.1 var(--big);overflow-wrap:anywhere}
+#listaRecados small{display:block;font-size:15px;color:var(--soft);margin-top:4px}
+#listaRecados button{flex:none;min-height:48px}
+#silencio{grid-column:1/-1}
 #mudos{display:flex;flex-wrap:wrap;gap:10px}
 #mudos button{background:light-dark(#f4e7e3,#33241f);font-weight:600;font-size:18px}
 #mudos button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -75,7 +136,7 @@ async function naoVoltou(a){const t=Date.now(),n=eu.nome,{id,voltouEm,voltouPor,
   if(await grava(()=>db.doc('avisos/'+id).set({...d,quem:n,em:t,rev:t,status:'falta',vistos:{[n]:t}})))
     diga(a.item+' continua em falta. Todos serão avisados.',async()=>{const v=Date.now(),{id,...o}=structuredClone(a);await grava(()=>db.doc('avisos/'+id).set({...o,voltouEm:v,voltouPor:n,vistosVolta:{[n]:v}}))})}
 $('lembrar')"""),
- ("botao();atalhos();quadro();gestao();popup();checa()}","botao();atalhos();quadro();voltaram();gestao();popup();checa()}"),
+ ("botao();atalhos();quadro();gestao();popup();checa()}","botao();atalhos();recados();quadro();voltaram();gestao();popup();checa()}"),
  # quem disse que voltou
  ("update({status:'voltou',voltouEm:t,","update({status:'voltou',voltouEm:t,voltouPor:eu.nome,"),
  ("'. Voltou '+hora(a.voltouEm)+'.'","'. Voltou '+hora(a.voltouEm)+(a.voltouPor&&a.voltouPor!==ADMIN?', por '+a.voltouPor:'')+'.'"),
@@ -83,7 +144,7 @@ $('lembrar')"""),
  # item que acabou de novo não pode aparecer como "Pode vender de novo" (a mesma regra está em Regras.java)
  ("  const v=avisos.filter(a=>a.status==='voltou'&&","  const fora=new Set(emFalta().map(a=>chave(a.item))),v=avisos.filter(a=>a.status==='voltou'&&!fora.has(chave(a.item))&&"),
 ]
-for a,b in TROCAS:
+for a,b in TROCAS+POPUP:
     assert s.count(a)==1,(s.count(a),a[:70]);s=s.replace(a,b)
 (R/'web/index.html').write_text(s,encoding='utf8')
 
@@ -101,6 +162,8 @@ def linhas(ini,fim):
 util=linhas("const $=i=>","const SEP=")
 hora=linhas("const hora=t=>","const faz=")
 corpo=linhas("  const itens=[...new Map(l.map","  popAtual={tipo,l};")+linhas("  $('pop').className=tipo;","  if(l.some(a=>!tocados")
+for a,b in POPUP:
+    assert corpo.count(a)==1,(corpo.count(a),a[:70]);corpo=corpo.replace(a,b)
 js=f'''{util}const ADMIN='Admin';
 {hora}let fotos=new Map(),trocas=new Map(),fotosV=0,caraSig='';
 const oferece=i=>limpa(trocas.get(chave(i)));
@@ -122,7 +185,7 @@ window.Tablet?.pronto();'''
 <style>
 {base}html,body{{background:transparent}}
 #popOk:focus{{outline:none}}
-{foto}{salta}{css}</style>
+{foto}{salta}{css}{ESTILO_AVISO}</style>
 </head>
 <body>
 {dlg}

@@ -29,8 +29,8 @@ const doc=p=>({set:async d=>{const o=rd();o[p]=d;wr(o)},update:async d=>{const o
 const db={doc,collection:c=>({where(a,b,v){this.w=[a,v];return this},orderBy(a){this.o=a;return this},limit(){return this},onSnapshot(f){const q=this;s(()=>{const o=rd();f({docs:Object.keys(o).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>o[k]})).filter(d=>!q.w||d.data()[q.w[0]]===q.w[1]).sort((a,b)=>q.o?b.data()[q.o]-a.data()[q.o]:0),metadata:{fromCache:false}})})}})};
 window.claude={use:async n=>n=='db'?db:n=='user'?{isOwner:async()=>dono}:null}}</script>'''
 PONTE='window.Tablet={x:[],ativar(e){this.x.push("ativar "+e)},entrou(n){this.x.push("entrou "+n)},saiu(){this.x.push("saiu")},esqueceu(){this.x.push("esqueceu")},tocar(){this.x.push("tocar")},entendi(){this.x.push("entendi")},pronto(){}};'
-# a parte Silenciar tablets é nova, não existe no original: fica fora só da comparação de telas
-CALMA='#silencio{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
+# Silenciar tablets e Avisos são partes novas, não existem no original: ficam fora só da comparação de telas
+CALMA='#silencio,#recados{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
 with sync_playwright() as pw:
     b=pw.chromium.launch();erros=[]
     def mundo(novo,tema,dados):
@@ -145,6 +145,37 @@ with sync_playwright() as pw:
     ok('no tablet em pé e deitado, nenhum botão cobre os nomes '+str(ruim or ''),not ruim);q.set_viewport_size({'width':800,'height':1280})
     q.add_init_script("sessionStorage.x=1");q.reload();q.wait_for_selector('#adminEntrar:not([hidden])');ok('ao reabrir, continua na conta do gerente',q.locator('#ativa').count()==0);c.close()
     c=mundo(True,'dark',base());q=c.new_page();q.add_init_script(PONTE);q.goto('https://app.test/?ap=51');q.click('#mudaConta');q.click('#mudaConta');ok('dá para voltar para a senha dos tablets','Digite a senha dos tablets' in q.inner_text('#ativa'));c.close()
+    # ---------- avisos livres do gerente ----------
+    print('--- avisos livres')
+    c=mundo(True,'dark',base())
+    def ap(gerente,i,tam=(600,960)):
+        q=c.new_page();q.set_viewport_size({'width':tam[0],'height':tam[1]});q.on('pageerror',lambda e:erros.append(str(e)))
+        if not gerente:q.add_init_script(PONTE)
+        q.goto('https://app.test/?ap=livre%d'%i);q.fill('#ativa input','gerente123' if gerente else 'tablet123');q.click('#ativa .sun');q.wait_for_selector('#nomes button');q.wait_for_timeout(300);return q
+    def tira(q,nome):
+        if len(sys.argv)>1:q.wait_for_timeout(400);q.screenshot(path=str(pathlib.Path(sys.argv[1])/nome))
+    TXT='Temos somente 2 unidades do Tanterro Chardonnay'
+    G,H,S=ap(True,1,(390,844)),ap(False,2),ap(False,3,(1280,800))
+    G.click('#adminEntrar');G.fill('#senhaAdm','abcd');G.fill('#senhaAdm2','abcd');G.click('#entrarAdm');G.wait_for_selector('#app:not([hidden])');pin(H,'Hugo');pin(S,'Simão')
+    ok('garçom sem avisos não vê parte nova nenhuma',H.is_hidden('#recados') and S.is_hidden('#recados'));ok('botão só liga com texto',G.is_disabled('#mandaRecado'))
+    G.fill('#recado',TXT);G.click('#mandaRecado');H.wait_for_selector('#pop[open]');S.wait_for_selector('#pop[open]')
+    t=H.inner_text('#pop');ok('pop-up mostra só o aviso',TXT in t and 'De Admin' in t and 'Enviado' in t and not any(x in t for x in ('Estamos sem','Atenção','Voltou','vender','Ofereça')))
+    ok('o tablet toca',any(x=='tocar' for x in H.evaluate('Tablet.x')));tira(H,'aviso-pop.png');tira(S,'aviso-pop-deitado.png')
+    for q in (H,S):ok('o pop-up cabe na tela',q.evaluate("(()=>{const r=document.querySelector('#pop').getBoundingClientRect(),d=document.querySelector('#pop');return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1})()"))
+    ok('quem mandou não recebe pop-up',G.is_hidden('#pop'));H.click('#popOk');H.wait_for_timeout(300)
+    ok('Entendi fecha e o texto continua na lista, sem botões',H.is_hidden('#pop') and TXT in H.inner_text('#recados') and H.is_hidden('#formRecado') and H.locator('#recados button:visible').count()==0)
+    ok('gerente vê quem viu','Viram 1 de 7' in G.inner_text('#listaRecados'));tira(G,'aviso-painel.png');tira(H,'aviso-lista.png')
+    ok('não entra na lista do que falta, nem vira botão',H.locator('#lista li').count()==0 and 'Tanterro' not in H.inner_text('#atalhos') and 'Nada em falta' in H.inner_text('#quadroTit'))
+    H.click('#sair');pin(H,'Hugo');H.wait_for_timeout(400);ok('não aparece de novo para quem já viu',H.is_hidden('#pop'))
+    G.click('#listaRecados >> text=Tirar');S.wait_for_selector('#pop',state='hidden');G.wait_for_timeout(300);ok('Tirar fecha o pop-up e some da lista de todos',S.is_hidden('#recados') and H.is_hidden('#recados'))
+    G.click('#avisoBt');S.wait_for_selector('#pop[open]');ok('Desfazer traz de volta só para quem não viu',H.is_hidden('#pop') and H.is_visible('#recados'))
+    # aviso e falta juntos: um pop-up de cada vez, a falta primeiro
+    S.click('#popOk');H.click('#atalhos >> text=STELLA 600 GOLD');H.click('#avisar');S.wait_for_selector('#pop.falta[open]');G.wait_for_selector('#pop[open]');G.click('#popOk')
+    longo='Hoje a casa fecha às 22h. Confirme com o cliente antes de lançar prato quente, sobremesa e café depois das 21h30, por favor. Obrigado, equipe';longo=longo[:140]
+    G.fill('#recado',longo);G.press('#recado','Enter');G.wait_for_timeout(300);G.fill('#recado','Vinho da casa em promoção');G.press('#recado','Enter');H.wait_for_selector('#pop.aviso[open]');H.wait_for_timeout(300)
+    ok('com falta aberta, o aviso espera',S.get_attribute('#pop','class')=='falta');S.click('#popOk');S.wait_for_selector('#pop.aviso[open]');ok('depois do Entendi vem o aviso, dois num pop-up só',S.inner_text('#popTopo')=='Avisos' and S.locator('#popItens span').count()==2);tira(S,'aviso-dois.png')
+    for q in (H,S):ok('texto longo cabe, com Entendi à vista',q.evaluate("(()=>{const r=document.querySelector('#popOk').getBoundingClientRect(),d=document.querySelector('#pop');return r.bottom<=innerHeight&&r.top>0&&d.scrollWidth<=d.clientWidth+1})()"))
+    r=H.evaluate("claude.use('db').then(d=>d.doc('avisos/zz').delete()).then(()=>'conseguiu',e=>e.code)");ok('garçom não apaga',r=='invalid_argument');c.close()
     # ---------- silenciar tablets ----------
     print('--- silenciar tablets')
     d=base();d['config/equipe']={'nomes':['Bar',*NOMES]};c=mundo(True,'dark',d)

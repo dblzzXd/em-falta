@@ -39,7 +39,7 @@ final class Banco {
     private final SharedPreferences guarda;
     private final Handler relogio = new Handler(Looper.getMainLooper());
     private final List<ListenerRegistration> ouvindo = new ArrayList<>();
-    private Map<String, Map<String, Object>> falta = new HashMap<>(), volta = new HashMap<>();
+    private Map<String, Map<String, Object>> falta = new HashMap<>(), geral = new HashMap<>(), volta = new HashMap<>();
     private final Map<String, String> fotos = new HashMap<>(), trocas = new HashMap<>();
     private long lembrete;
     private Regras.Pendente atual;
@@ -123,6 +123,11 @@ final class Banco {
             if (s.getMetadata().isFromCache() && contatoTela > 0) return;
             volta = mapa(s.getDocuments()); recalcula();
         }));
+        ouvindo.add(fs.collection("avisos").whereEqualTo("status", "aviso").limit(50).addSnapshotListener((s, e) -> {
+            if (e != null || s == null) { caiu(e); return; }
+            if (s.getMetadata().isFromCache() && contatoTela > 0) return;
+            geral = mapa(s.getDocuments()); recalcula();
+        }));
         ouvindo.add(fs.document("config/lembrete").addSnapshotListener(MetadataChanges.INCLUDE, (d, e) -> {
             if (e != null || d == null) { caiu(e); return; }
             if (!d.getMetadata().isFromCache()) { contato = System.currentTimeMillis(); erro = ""; }
@@ -162,6 +167,7 @@ final class Banco {
     private void recalcula() {
         Map<String, Map<String, Object>> todos = new HashMap<>(volta);
         todos.putAll(falta);
+        todos.putAll(geral);
         atual = calado() || silenciado() ? null : Regras.pendente(new ArrayList<>(todos.values()), nome(), lembrete, fechados(), System.currentTimeMillis());
         if (teste) {
             Map<String, Object> a = new HashMap<>();
@@ -174,11 +180,11 @@ final class Banco {
     /** Dados vindos da página sem tela. Vale sempre o que chegou por último, por qualquer um dos dois caminhos. */
     void recebe(String qual, String json) {
         try {
-            if (qual.equals("falta") || qual.equals("volta")) {
+            if (qual.equals("falta") || qual.equals("volta") || qual.equals("geral")) {
                 Map<String, Map<String, Object>> m = new HashMap<>();
                 JSONArray l = new JSONArray(json);
                 for (int i = 0; i < l.length(); i++) m.put(l.getJSONObject(i).getString("id"), comoMapa(l.getJSONObject(i)));
-                if (qual.equals("falta")) falta = m; else volta = m;
+                if (qual.equals("falta")) falta = m; else if (qual.equals("geral")) geral = m; else volta = m;
             } else if (qual.equals("lembrete")) {
                 lembrete = new JSONObject(json).optLong("em");
             } else if (qual.equals("equipe")) {
@@ -225,7 +231,7 @@ final class Banco {
             f.add(Regras.marca(p.tipo, a, lembrete));
             if (n == null) continue;
             long quando = Math.max(System.currentTimeMillis(), ehFalta ? lembrete : Regras.numero(a.get("voltouEm")));
-            try { vistos.put(new JSONObject().put("id", a.get("id")).put("campo", ehFalta ? "vistos" : "vistosVolta").put("nome", n).put("quando", quando)); } catch (JSONException e) { Log.w("EmFalta", "visto", e); }
+            try { vistos.put(new JSONObject().put("id", a.get("id")).put("campo", p.tipo.equals("volta") ? "vistosVolta" : "vistos").put("nome", n).put("quando", quando)); } catch (JSONException e) { Log.w("EmFalta", "visto", e); }
         }
         if (vistos.length() > 0 && !Fora.visto(vistos)) for (int i = 0; i < vistos.length(); i++) {
             JSONObject v = vistos.optJSONObject(i);

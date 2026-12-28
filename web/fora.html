@@ -18,6 +18,7 @@ if(window.Tablet){
     ouvindo.forEach(f=>f());ouvindo=[];
     if(!u){Tablet.semLogin();return}
     ouve('falta',query(collection(fs,'avisos'),where('status','==','falta'),limit(300)),lista);
+    ouve('geral',query(collection(fs,'avisos'),where('status','==','aviso'),limit(50)),lista);
     ouve('volta',query(collection(fs,'avisos'),orderBy('voltouEm','desc'),limit(60)),lista);
     ouve('lembrete',doc(fs,'config/lembrete'),s=>({em:s.data()?.em||0}));
     ouve('equipe',doc(fs,'config/equipe'),s=>({mudos:s.data()?.mudos||[]}));

@@ -108,6 +108,12 @@ if 'longo' in sys.argv:
     casa();print('   7 minutos parado na tela inicial...',flush=True);time.sleep(420)
     aviso('a6','Arroz');t0=time.time();ok('6b. depois de 7 minutos parado',espera_pop(60));print('   demorou',round(time.time()-t0),'s');entendi()
     v=le('avisos/a6')['fields'].get('vistos',{});ok('    e grava quem viu','Ana' in json.dumps(v))
+# ---------- aviso livre do gerente ----------
+casa();grava('avisos/l1',{'item':'Temos somente 2 unidades do Tanterro Chardonnay','quem':'Admin','em':int(time.time()*1000),'status':'aviso','vistos':{}})
+ok('A1. aviso livre aparece na tela inicial',espera_pop());time.sleep(3);foto('13-aviso')
+v=js('pop.html',"document.querySelector('#pop').className+'|'+document.querySelector('#pop').innerText",15) or '';ok('A2. mostra só o aviso',v.startswith('aviso|') and 'Tanterro' in v and 'Estamos sem' not in v and 'Voltou' not in v);entendi()
+v=le('avisos/l1')['fields'].get('vistos',{});ok('A3. grava quem viu','Ana' in json.dumps(v));ok('A4. Entendi fecha e não volta',not espera_pop(20))
+grava('avisos/l2',{'item':'Vai sair','quem':'Admin','em':int(time.time()*1000),'status':'aviso','vistos':{}});ok('A5. segundo aviso aparece',espera_pop());grava('avisos/l2',{'item':'Vai sair','quem':'Admin','em':1,'status':'fim','vistos':{}});time.sleep(6);ok('A6. gerente tirou: o pop-up fecha sozinho','PopActivity' not in topo())
 # ---------- silenciar ----------
 def silencia(*n):http('PATCH',FS+'config/equipe',{'fields':{'nomes':val(['Ana','Bia']),'mudos':val([{'n':x,'t':int(time.time()*1000)} for x in n])}});time.sleep(5)
 casa();silencia('Ana');aviso('m1','Sururu');ok('S1. silenciado: nada aparece na tela inicial',not espera_pop(20))
@@ -141,7 +147,7 @@ ok('   Entendi fecha o teste','PopActivity' not in topo());ok('   o teste não g
 import base64,io
 from PIL import Image
 if sys.argv[-1]=='mostra':
-    for n in ('11-gerente','12-gerente-pop'):
+    for n in ('13-aviso',):
         i=Image.open(S/f'{n}.png').convert('RGB');i.thumbnail((900,900));q=io.BytesIO();i.save(q,'JPEG',quality=55);b=base64.b64encode(q.getvalue()).decode()
         for k in range(0,len(b),3000):print(f'IMG {n} '+b[k:k+3000])
 quedas=[l for l in adb('logcat','-b','crash','-d').splitlines() if l.strip()];print('--- quedas');print('\n'.join(quedas)[:5000])
